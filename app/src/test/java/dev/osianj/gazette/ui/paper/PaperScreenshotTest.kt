@@ -61,8 +61,6 @@ class PaperScreenshotTest {
 
     @Test fun endPage() = shoot("04_end") { Paper(edition.layout.pages.lastIndex) }
 
-    @Test fun midPageTurn() = shoot("05_turning") { Paper(0, offset = 0.35f) }
-
     @Test fun menuRevealed() = shoot("06_menu") { Paper(0, menu = true, status = "Setting today's edition…") }
 
     @Test fun nightTheme() = shoot("07_night", PaperThemes.Night) { Paper(0) }

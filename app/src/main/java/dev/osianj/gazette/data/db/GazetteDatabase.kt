@@ -1,6 +1,7 @@
 package dev.osianj.gazette.data.db
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -13,8 +14,12 @@ import androidx.room.RoomDatabase
         EditionEntity::class,
         EditionArticleEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
+    autoMigrations = [
+        // 2: articles.subjectUrl
+        AutoMigration(from = 1, to = 2),
+    ],
 )
 abstract class GazetteDatabase : RoomDatabase() {
     abstract fun pageDao(): PageDao

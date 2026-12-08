@@ -52,6 +52,9 @@ android {
         compose = true
         buildConfig = true
     }
+    // Exported Room schemas, for the migration tests (Robolectric reads the variant's assets).
+    sourceSets.getByName("debug").assets.srcDir("$projectDir/schemas")
+
     testOptions {
         unitTests.isIncludeAndroidResources = true
         // A fresh JVM per test class: Robolectric caches variable-font weights process-wide,

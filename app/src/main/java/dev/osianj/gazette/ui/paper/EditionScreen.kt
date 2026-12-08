@@ -38,6 +38,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.DisposableEffect
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.ui.unit.sp
@@ -64,7 +67,7 @@ data class PaperMenuActions(
 const val MENU_AUTO_HIDE_MS = 3_000L
 
 /**
- * Today's paper, full screen and chrome-free. Swipe to turn pages; tap anywhere that isn't a
+ * Today's paper, full screen and chrome-free. Drag a page to fold it over (see PageFold); tap anywhere that isn't a
  * story to reveal the menu button, which hides itself again after a few seconds.
  */
 @Composable
@@ -78,23 +81,39 @@ fun EditionScreen(
     pagerState: PagerState = rememberPagerState { edition.layout.pages.size },
     reduceMotion: Boolean = rememberReduceMotion(),
     initialMenuVisible: Boolean = false,
+    fold: PageFoldState = remember { PageFoldState() },
 ) {
     var menuVisible by rememberSaveable { mutableStateOf(initialMenuVisible) }
     val shadow = Paper.colors.shadow
+    val paper = Paper.colors.paper
+    // Pages fold like paper; with reduced motion or a screen reader, the pager's plain swipe.
+    val folding = !reduceMotion && !rememberScreenReaderOn()
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val navBottom = WindowInsets.navigationBars.getBottom(density).toFloat()
     Box(
         modifier
             .fillMaxSize()
-            .background(Paper.colors.shadow.copy(alpha = 0.85f)),
+            .background(Paper.colors.shadow.copy(alpha = 0.85f))
+            .then(
+                if (folding) {
+                    with(density) { Modifier.cornerGestureExclusion(edge = 40.dp.toPx(), height = 200.dp.toPx(), bottomGap = navBottom) }
+                } else {
+                    Modifier
+                },
+            )
+            .foldGestures(fold, pagerState, scope, enabled = folding),
     ) {
         HorizontalPager(
             state = pagerState,
+            userScrollEnabled = !folding,
             beyondViewportPageCount = 1,
             key = { it },
         ) { index ->
             val page = edition.layout.pages[index]
             val pageModifier = Modifier
                 .fillMaxSize()
-                .pageTurn(pagerState, index, enabled = !reduceMotion, shadow = shadow)
+                .pageFold(fold, pagerState, index, enabled = folding, paper = paper, shadow = shadow)
                 .pointerInput(Unit) { detectTapGestures(onTap = { menuVisible = !menuVisible }) }
             if (page.kind == PageKind.END) {
                 EndPage(edition, pageModifier)

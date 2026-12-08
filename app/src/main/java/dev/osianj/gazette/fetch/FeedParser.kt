@@ -22,6 +22,8 @@ data class ParsedArticle(
     val imageUrl: String?,
     val author: String?,
     val publishedAt: Instant?,
+    /** See [FeedParser.subjectLink]. */
+    val subjectUrl: String? = null,
 )
 
 class FeedParseException(message: String, cause: Throwable? = null) : Exception(message, cause)
@@ -104,6 +106,7 @@ class FeedParser(private val rssParser: RssParser = RssParserBuilder().build()) 
             imageUrl = image,
             author = cleanAuthor(item.author) ?: cleanAuthor(fallbackAuthor),
             publishedAt = FeedDates.parse(item.pubDate),
+            subjectUrl = subjectLink(description, title, base, url) ?: subjectLink(content, title, base, url),
         )
     }
 
@@ -125,6 +128,25 @@ class FeedParser(private val rssParser: RssParser = RssParserBuilder().build()) 
         fun guessFeedUrls(pageUrl: String): List<String> =
             listOf("/feed", "/rss", "/feed.xml", "/rss.xml", "/atom.xml", "/index.xml")
                 .mapNotNull { UrlNormalizer.resolve(pageUrl, it) }
+
+        /**
+         * The page an item is really about, when that isn't the item's own link. Deal alerts,
+         * link blogs and digests open their description with a link named after the item
+         * ("POSTAL 2" in an item titled "POSTAL 2 and 3 more"), while the item itself links to
+         * a notification or comments page. That page's picture is the one to print.
+         */
+        internal fun subjectLink(html: String?, title: String, base: String, itemUrl: String?): String? {
+            if (html.isNullOrBlank() || title.isBlank()) return null
+            val first = Jsoup.parseBodyFragment(html, base).selectFirst("a[href]") ?: return null
+            val text = normaliseTitle(first.text())
+            if (text.length < 3 || !normaliseTitle(title).startsWith(text)) return null
+            val href = UrlNormalizer.resolve(base, first.attr("href")) ?: return null
+            if (!href.startsWith("http")) return null
+            if (itemUrl != null && UrlNormalizer.canonical(href) == UrlNormalizer.canonical(itemUrl)) return null
+            return href
+        }
+
+        private fun normaliseTitle(s: String) = s.lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
 
         /** RSS authors are often "someone@example.com (Jane Doe)"; keep the name. */
         internal fun cleanAuthor(raw: String?): String? {

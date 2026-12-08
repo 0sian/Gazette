@@ -23,16 +23,35 @@ class ImageFetcher(private val client: Call.Factory) {
      * Saves the best available picture for a story to [target] (JPEG), or returns null.
      * [minWidth] is the smallest width worth printing in the story's slot.
      */
-    suspend fun fetch(feedImageUrl: String?, articleUrl: String, minWidth: Int, target: File): SavedImage? =
-        withContext(Dispatchers.IO) {
-            val fromFeed = feedImageUrl?.let { download(it) }
-            if (fromFeed != null && fromFeed.width >= minWidth) return@withContext save(fromFeed, target)
-            val share = shareImageUrl(articleUrl)?.takeIf { it != feedImageUrl }?.let { download(it) }
-            val best = listOfNotNull(fromFeed, share).maxByOrNull { it.width } ?: return@withContext null
-            fromFeed?.takeIf { it !== best }?.bitmap?.recycle()
-            share?.takeIf { it !== best }?.bitmap?.recycle()
-            save(best, target)
+    /**
+     * Tries, in order, the feed's own picture, the share image of the page the item is about
+     * ([subjectUrl], see FeedParser.subjectLink) and the article page's share image, and keeps
+     * the first that's at least [minWidth] wide, or else the widest it found.
+     */
+    suspend fun fetch(
+        feedImageUrl: String?,
+        articleUrl: String,
+        minWidth: Int,
+        target: File,
+        subjectUrl: String? = null,
+    ): SavedImage? = withContext(Dispatchers.IO) {
+        val found = mutableListOf<Decoded>()
+        val seen = mutableSetOf<String>()
+        val sources = sequence {
+            yield(feedImageUrl)
+            if (subjectUrl != null) yield(shareImageUrl(subjectUrl))
+            yield(shareImageUrl(articleUrl))
         }
+        for (url in sources) {
+            if (url == null || !seen.add(url)) continue
+            val image = download(url) ?: continue
+            found += image
+            if (image.width >= minWidth) break
+        }
+        val best = found.firstOrNull { it.width >= minWidth } ?: found.maxByOrNull { it.width } ?: return@withContext null
+        found.filter { it !== best }.forEach { it.bitmap.recycle() }
+        save(best, target)
+    }
 
     /** The page's share image, if it declares one. Only the head is needed, so the read is small. */
     internal fun shareImageUrl(pageUrl: String): String? {

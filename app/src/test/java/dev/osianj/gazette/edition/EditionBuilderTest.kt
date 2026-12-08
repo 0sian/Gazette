@@ -55,7 +55,7 @@ class EditionBuilderTest {
     private var now = day1
     private val config = LayoutConfig()
 
-    private data class Item(val slug: String, val title: String, val publishedAt: Instant, val image: String? = null)
+    private data class Item(val slug: String, val title: String, val publishedAt: Instant, val image: String? = null, val description: String? = null)
 
     private val items = mutableListOf<Item>()
     private val routes = mutableMapOf<String, (RecordedRequest) -> MockResponse>()
@@ -200,6 +200,30 @@ class EditionBuilderTest {
         assertEquals(1, dir.listFiles()!!.size)
     }
 
+    @Test fun dealAlertsUseEachGamesOwnPicture() = runBlocking {
+        // Like IsThereAnyDeal: every notification page shares one banner, but each item's
+        // description opens with a link to the game's own page, which has its own art.
+        items.clear()
+        listOf("harbour-hero", "lighthouse-keeper", "tidal-racer").forEachIndexed { i, slug ->
+            val name = slug.split('-').joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
+            routes["/a/n/$slug"] = { html("""<meta property="og:image" content="/img/large.png">""") }
+            routes["/game/$slug/"] = { html("""<meta property="og:image" content="/img/game-$slug.png">""") }
+            routes["/img/game-$slug.png"] = { png(800, 450, shade = 40 + i * 50) }
+            items += Item(
+                "n/$slug", if (i == 0) "$name and 2 more" else name, day1 - hours(1L + i),
+                description = """<div><a href="${url("/game/$slug/")}">$name</a><div>Historical low: £1.99</div></div>""",
+            )
+        }
+        subscribe(expectImage = false)
+        val result = builder.generate(now, config) as GenerateResult.Printed
+        val articles = db.editionDao().getArticles(result.editionId)
+        val pictured = articles.filter { it.imagePath != null }
+        assertTrue("the lead has a picture", pictured.isNotEmpty())
+        // Each is the game's own 800px art, never the notification pages' shared 1200px banner.
+        pictured.forEach { assertEquals(800, decodedWidth(File(files.root, it.imagePath!!))) }
+        assertEquals(pictured.size, pictured.map { File(files.root, it.imagePath!!).readBytes().contentHashCode() }.toSet().size)
+    }
+
     @Test fun noFeedsMeansNoEdition() = runBlocking {
         assertEquals(GenerateResult.NoFeeds, builder.generate(now, config))
     }
@@ -241,7 +265,7 @@ class EditionBuilderTest {
               <title>${item.title}</title>
               <link>${url("/a/${item.slug}")}</link>
               <guid>${item.slug}</guid>
-              <description>${item.title}. More details about this story follow in the full report from our correspondent.</description>
+              <description><![CDATA[${item.description ?: "${item.title}. More details about this story follow in the full report from our correspondent."}]]></description>
               <pubDate>${ZonedDateTime.ofInstant(item.publishedAt, ZoneOffset.UTC).format(rfc)}</pubDate>
               $image
             </item>
@@ -259,8 +283,8 @@ class EditionBuilderTest {
         .setBody("<!doctype html><html><head><title>Story</title>$head</head><body><p>Story text.</p></body></html>")
         .setHeader("Content-Type", "text/html; charset=utf-8")
 
-    private fun png(width: Int, height: Int): MockResponse {
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(90, 120, 150)) }
+    private fun png(width: Int, height: Int, shade: Int = 90): MockResponse {
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(shade, 120, 150)) }
         val out = ByteArrayOutputStream()
         bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
         return MockResponse().setBody(Buffer().write(out.toByteArray())).setHeader("Content-Type", "image/png")

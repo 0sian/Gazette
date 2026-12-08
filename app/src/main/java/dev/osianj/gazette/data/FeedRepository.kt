@@ -253,6 +253,7 @@ class FeedRepository(
                     summary = a.summary,
                     contentHtml = a.contentHtml,
                     imageUrl = a.imageUrl,
+                    subjectUrl = a.subjectUrl,
                     author = a.author,
                     publishedAt = published.toEpochMilli(),
                     publishedEstimated = a.publishedAt == null,

@@ -86,4 +86,18 @@ class FeedParserTest {
         assertNull(FeedParser.cleanAuthor("jane@example.com"))
         assertEquals("Jane Doe", FeedParser.cleanAuthor(" Jane Doe "))
     }
+
+    @Test fun subjectLink() {
+        val base = "https://deals.example/feed"
+        val item = "https://deals.example/notifications/123/"
+        val game = """<div><a href="https://deals.example/game/postal-2/info/">POSTAL 2</a> Historical low: £0.52</div>"""
+        assertEquals("https://deals.example/game/postal-2/info/", FeedParser.subjectLink(game, "POSTAL 2", base, item))
+        assertEquals("https://deals.example/game/postal-2/info/", FeedParser.subjectLink(game, "POSTAL 2 and 3 more", base, item))
+        // Relative links resolve against the feed.
+        assertEquals("https://deals.example/game/x/", FeedParser.subjectLink("""<a href="/game/x/">Harbour Hero</a>""", "Harbour Hero", base, item))
+        // A link back to the item itself, or a first link about something else, isn't a subject.
+        assertNull(FeedParser.subjectLink("""<a href="$item">POSTAL 2</a>""", "POSTAL 2", base, item))
+        assertNull(FeedParser.subjectLink("""<p>Via <a href="https://other.example/">Other Site</a></p>""", "Harbour bridge reopens", base, item))
+        assertNull(FeedParser.subjectLink(null, "POSTAL 2", base, item))
+    }
 }

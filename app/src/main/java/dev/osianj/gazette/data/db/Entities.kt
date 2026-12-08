@@ -88,6 +88,8 @@ data class ArticleEntity(
     /** True when the feed gave no usable date and [publishedAt] is when we first saw it. */
     val publishedEstimated: Boolean = false,
     val fetchedAt: Long,
+    /** The page the item is about, when the feed links elsewhere (see FeedParser.subjectLink). */
+    val subjectUrl: String? = null,
 )
 
 enum class EditionStatus { BUILDING, READY, FAILED }

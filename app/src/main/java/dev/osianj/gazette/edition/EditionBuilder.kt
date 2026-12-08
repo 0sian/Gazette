@@ -183,7 +183,7 @@ class EditionBuilder(
                     gate.withPermit {
                         val a = byId.getValue(slot.articleId)
                         val minWidth = if (slot.template.isLead) config.minLeadImageWidth else config.minSecondaryImageWidth
-                        images.fetch(a.imageUrl, a.url, minWidth, File(dir, "${a.id}.jpg"))?.let { a.id to it }
+                        images.fetch(a.imageUrl, a.url, minWidth, File(dir, "${a.id}.jpg"), subjectUrl = a.subjectUrl)?.let { a.id to it }
                     }
                 }
             }

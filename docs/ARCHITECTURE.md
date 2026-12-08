@@ -10,7 +10,7 @@ app/      Android
   opml/        OPML import and export
   edition/     EditionBuilder (fetch → engine → snapshot), worker, pruning      [milestone e]
   reader/      full-text extraction and reader screen                             [milestone f]
-  ui/paper/    pager, page turn, templates, masthead, end page                    [milestone c]
+  ui/paper/    pager, page fold, templates, masthead, end page                    [milestone c]
   ui/settings/ feeds, pages, ranking, archive                                     [milestone d]
   theme/       PaperTheme: fonts, colours, texture (swappable)                    [milestone c]
 ```

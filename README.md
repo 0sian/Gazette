@@ -3,7 +3,7 @@
 Your RSS feeds, delivered as a daily newspaper.
 
 Gazette turns the feeds you follow into a finite, paginated paper that's ready when you
-wake up. You turn the pages with a swipe, and when you reach the back page you've read
+wake up. You turn the pages by folding them over, like paper, and when you reach the back page you've read
 today's news. No infinite scroll, no algorithm, no account.
 
 <p align="center">
