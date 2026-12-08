@@ -1,4 +1,5 @@
 [versions]
+readability4j = "1.0.8"
 agp = "8.7.3"
 kotlin = "2.0.21"
 ksp = "2.0.21-1.0.28"
@@ -21,6 +22,7 @@ roborazzi = "1.47.0"
 reorderable = "2.4.3"
 
 [libraries]
+readability4j = { module = "net.dankito.readability4j:readability4j", version.ref = "readability4j" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }

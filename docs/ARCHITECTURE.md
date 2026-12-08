@@ -82,7 +82,24 @@ capacity based on the screen size, and page 1 gives up some of it to the masthea
   so a picture template is only used when a stored picture exists.
 - Each edition is stored as its layout JSON plus a frozen copy of every printed story, so the
   paper and the archive never touch the network.
-- Full-text extraction for the reader (milestone f) runs on unmetered networks only.
+- Clean copies for the reader are fetched right after an edition is set, on unmetered
+  networks only; on mobile data a story is fetched when it's opened.
+
+## Reader
+
+- Two candidates are extracted from the story page: Readability4J's pick, and the page's own
+  article element (`itemprop=articleBody`, the wordiest `<article>`, or `<main>`) with page
+  furniture removed. Readability is more precise but sometimes keeps only one of many sibling
+  text blocks (BBC and Ars Technica pages lose two thirds of their text), so the article
+  element wins unless Readability's copy is at least 80% as long.
+- Before either runs, navigation, promos, hidden popups, settings widgets and the page's own
+  headline block are stripped. Afterwards `ReaderContent` turns the HTML into plain blocks
+  (paragraphs, headings, quotes, list items, code) and drops leftover lines: bylines and
+  datelines, author bios, lone links, "Advertisement"-style labels and repeats.
+- Pictures inside stories are dropped so the reader works offline; the lead picture is the one
+  already stored with the edition.
+- Under 500 characters of text (paywall, video page, link post) counts as no clean copy: the
+  reader shows the summary and a link to the original.
 
 ## Milestones
 

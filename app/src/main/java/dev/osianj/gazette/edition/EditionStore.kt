@@ -35,6 +35,7 @@ class EditionStore(private val db: GazetteDatabase, private val filesDir: File) 
             generatedAt = edition.generatedAt,
             number = edition.number,
             feedCount = layout.slots.map { it.feedId }.distinct().size,
+            editionId = edition.id,
         )
     }
 }

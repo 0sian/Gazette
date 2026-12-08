@@ -29,6 +29,8 @@ data class EditionUi(
     /** Running count of editions, printed in the masthead. */
     val number: Int,
     val feedCount: Int,
+    /** The stored edition this was loaded from; 0 for previews. */
+    val editionId: Long = 0,
 ) {
     val storyCount: Int get() = layout.slots.size
     val sectionCount: Int get() = layout.storyPages.mapNotNull { it.pageId }.distinct().size

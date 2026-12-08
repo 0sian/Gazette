@@ -77,7 +77,8 @@ class EditionViewModel(app: Application) : AndroidViewModel(app) {
             _status.value = null
             when (result) {
                 GenerateResult.NothingNew -> flash("Nothing new since the last edition")
-                GenerateResult.NoFeeds, is GenerateResult.Printed -> Unit
+                is GenerateResult.Printed -> container.appScope.launch { runCatching { container.reader.prefetch(result.editionId) } }
+                GenerateResult.NoFeeds -> Unit
             }
         } catch (e: Exception) {
             flash("Couldn't set the edition. Check your connection.")

@@ -5,8 +5,6 @@ import android.graphics.BitmapFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Call
-import okhttp3.Request
-import okhttp3.Response
 import org.jsoup.Jsoup
 import java.io.File
 
@@ -39,8 +37,7 @@ class ImageFetcher(private val client: Call.Factory) {
     /** The page's share image, if it declares one. Only the head is needed, so the read is small. */
     internal fun shareImageUrl(pageUrl: String): String? {
         if (!pageUrl.startsWith("http")) return null
-        val html = get(pageUrl, accept = "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5", maxBytes = MAX_PAGE_BYTES, truncate = true)
-            ?.let { (bytes, type) -> FeedFetcher.decode(bytes, type) } ?: return null
+        val html = client.download(pageUrl, ACCEPT_HTML, MAX_PAGE_BYTES, truncate = true)?.text() ?: return null
         val doc = Jsoup.parse(html, pageUrl)
         val candidates = listOf(
             "meta[property=og:image:secure_url]",
@@ -60,7 +57,7 @@ class ImageFetcher(private val client: Call.Factory) {
 
     private fun download(url: String): Decoded? {
         if (!url.startsWith("http") || HtmlText.isJunkUrl(url)) return null
-        val bytes = get(url, accept = "image/webp,image/jpeg,image/png,image/*;q=0.8", maxBytes = MAX_IMAGE_BYTES)?.first
+        val bytes = client.download(url, "image/webp,image/jpeg,image/png,image/*;q=0.8", MAX_IMAGE_BYTES)?.bytes
             ?: return null
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
@@ -83,28 +80,6 @@ class ImageFetcher(private val client: Call.Factory) {
         target.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
         SavedImage(target, bitmap.width, bitmap.height).also { bitmap.recycle() }
     }.getOrNull()
-
-    private fun get(url: String, accept: String, maxBytes: Long, truncate: Boolean = false): Pair<ByteArray, String?>? = runCatching {
-        val request = Request.Builder()
-            .url(url)
-            .header("User-Agent", FeedFetcher.USER_AGENT)
-            .header("Accept", accept)
-            .build()
-        client.newCall(request).execute().use { response -> read(response, maxBytes, truncate) }
-    }.getOrNull()
-
-    private fun read(response: Response, maxBytes: Long, truncate: Boolean): Pair<ByteArray, String?>? {
-        if (!response.isSuccessful) return null
-        val body = response.body ?: return null
-        if (!truncate && body.contentLength() > maxBytes) return null
-        val source = body.source()
-        // True when there is more than the limit. Pages are cut off rather than refused, since
-        // the head (and its meta tags) comes first; oversized pictures are skipped.
-        val tooBig = source.request(maxBytes + 1)
-        if (tooBig && !truncate) return null
-        val bytes = source.buffer.readByteArray(minOf(source.buffer.size, maxBytes))
-        return bytes to response.header("Content-Type")
-    }
 
     companion object {
         const val MAX_WIDTH = 1400

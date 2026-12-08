@@ -13,6 +13,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.osianj.gazette.data.Appearance
 import dev.osianj.gazette.edition.EditionState
@@ -25,6 +27,8 @@ import dev.osianj.gazette.ui.paper.EditionScreen
 import dev.osianj.gazette.ui.paper.EditionUi
 import dev.osianj.gazette.ui.paper.PaperMenuActions
 import dev.osianj.gazette.ui.paper.PaperMessage
+import dev.osianj.gazette.reader.ReaderState
+import dev.osianj.gazette.ui.reader.ReaderScreen
 import dev.osianj.gazette.ui.rememberNavigator
 import dev.osianj.gazette.ui.settings.PageScreen
 import dev.osianj.gazette.ui.settings.PagesScreen
@@ -61,7 +65,22 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun GazetteRoot(nav: Navigator) {
         BackHandler(enabled = nav.canGoBack) { nav.pop() }
-        when (val route = nav.current) {
+        // Each screen keeps its state (the paper its page, lists their scroll) while it's on the stack.
+        val saved = rememberSaveableStateHolder()
+        val keys = nav.keys
+        val seen = remember { mutableSetOf<String>() }
+        LaunchedEffect(keys) {
+            (seen - keys.toSet()).forEach(saved::removeState)
+            seen.retainAll(keys.toSet())
+        }
+        val route = nav.current
+        seen += route.encode()
+        saved.SaveableStateProvider(route.encode()) { Screen(route, nav) }
+    }
+
+    @Composable
+    private fun Screen(route: Route, nav: Navigator) {
+        when (route) {
             Route.Edition -> Paper(nav)
             Route.Settings -> SettingsScreen(
                 settingsViewModel,
@@ -73,6 +92,7 @@ class MainActivity : ComponentActivity() {
             is Route.Page -> PageScreen(settingsViewModel, route.id, onBack = nav::pop)
             Route.Archive -> ArchiveScreen(settingsViewModel, onBack = nav::pop, onOpen = { nav.push(Route.ArchivedEdition(it.id)) })
             is Route.ArchivedEdition -> ArchivedPaper(route.editionId, nav)
+            is Route.Reader -> Reader(route, nav)
         }
     }
 
@@ -85,9 +105,30 @@ class MainActivity : ComponentActivity() {
         onSettings = { nav.push(Route.Settings) },
     )
 
-    // The in-app reader arrives in milestone (f).
-    private fun openArticle(article: ArticleUi) {
-        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(article.url)))
+    private fun openArticle(nav: Navigator, edition: EditionUi, article: ArticleUi) {
+        if (edition.editionId != 0L) nav.push(Route.Reader(edition.editionId, article.id)) else openInBrowser(article.url)
+    }
+
+    private fun openInBrowser(url: String) {
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+    }
+
+    @Composable
+    private fun Reader(route: Route.Reader, nav: Navigator) {
+        val reader = (application as GazetteApp).container.reader
+        val state by produceState<ReaderState>(ReaderState.Loading, route) { value = reader.open(route.editionId, route.articleId) }
+        ReaderScreen(
+            state = state,
+            onBack = nav::pop,
+            onOpenOriginal = ::openInBrowser,
+            onShare = { story ->
+                val send = Intent(Intent.ACTION_SEND)
+                    .setType("text/plain")
+                    .putExtra(Intent.EXTRA_SUBJECT, story.title)
+                    .putExtra(Intent.EXTRA_TEXT, "${story.title}\n${story.url}")
+                startActivity(Intent.createChooser(send, null))
+            },
+        )
     }
 
     @Composable
@@ -98,7 +139,7 @@ class MainActivity : ComponentActivity() {
         if (loaded == null) {
             PaperMessage("Opening the archive…", "", menuFor(nav))
         } else {
-            EditionScreen(edition = loaded, now = loaded.generatedAt, onOpenArticle = ::openArticle, menu = menuFor(nav))
+            EditionScreen(edition = loaded, now = loaded.generatedAt, onOpenArticle = { openArticle(nav, loaded, it) }, menu = menuFor(nav))
         }
     }
 
@@ -127,7 +168,7 @@ class MainActivity : ComponentActivity() {
                 edition = s.edition,
                 // Ages are as printed: "3h ago" at the time the paper was set.
                 now = s.edition.generatedAt,
-                onOpenArticle = ::openArticle,
+                onOpenArticle = { openArticle(nav, s.edition, it) },
                 menu = menu,
                 status = status,
             )

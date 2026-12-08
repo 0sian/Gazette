@@ -13,8 +13,8 @@ today's news. No infinite scroll, no algorithm, no account.
 </p>
 
 > **Status:** early development. Feeds, pages and ranking, the layout engine, the paper,
-> overnight generation and the offline archive work; the article reader and final polish
-> are in progress. See
+> overnight generation, the offline archive and the reader work; final polish is in
+> progress. See
 > [the milestone plan](docs/ARCHITECTURE.md#milestones). (The screenshots use a fictional
 > sample edition.)
 
@@ -68,3 +68,6 @@ Gazette is free software under the [GNU General Public License v3.0](LICENSE).
 
 The bundled typefaces, [Playfair Display](licenses/OFL-PlayfairDisplay.txt) and
 [Source Serif 4](licenses/OFL-SourceSerif4.txt), are used under the SIL Open Font License 1.1.
+
+Article extraction uses [Readability4J](https://github.com/dankito/Readability4J) (Apache
+License 2.0), a Kotlin port of Mozilla's Readability.

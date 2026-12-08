@@ -109,7 +109,7 @@ object SampleEdition {
     }
 
     /** A simple generated "photo": sky gradient, hills and a sun. */
-    private fun picture(seed: Int): Bitmap {
+    internal fun picture(seed: Int): Bitmap {
         val w = 800
         val h = 500
         val rnd = Random(seed)

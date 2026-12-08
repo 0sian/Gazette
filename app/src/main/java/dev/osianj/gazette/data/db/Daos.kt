@@ -146,8 +146,12 @@ interface EditionDao {
     @Query("SELECT * FROM edition_articles WHERE editionId = :editionId AND articleId = :articleId")
     suspend fun getArticle(editionId: Long, articleId: Long): EditionArticleEntity?
 
-    @Query("UPDATE edition_articles SET readerHtml = :html, readerStatus = :status WHERE editionId = :editionId AND articleId = :articleId")
-    suspend fun setReader(editionId: Long, articleId: Long, html: String?, status: ReaderStatus)
+    /** Stores a clean copy; a byline found on the page fills in a missing author. */
+    @Query(
+        "UPDATE edition_articles SET readerHtml = :html, readerStatus = :status, author = COALESCE(author, :byline) " +
+            "WHERE editionId = :editionId AND articleId = :articleId",
+    )
+    suspend fun setReader(editionId: Long, articleId: Long, html: String?, status: ReaderStatus, byline: String? = null)
 
     /** Ids of every article printed in an edition other than [exceptDate]'s, for the no-repeat rule. */
     @Query("SELECT DISTINCT ea.articleId FROM edition_articles ea JOIN editions e ON e.id = ea.editionId WHERE e.date != :exceptDate")

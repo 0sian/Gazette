@@ -10,6 +10,12 @@ import dev.osianj.gazette.edition.EditionScheduler
 import dev.osianj.gazette.edition.EditionStore
 import dev.osianj.gazette.fetch.FeedFetcher
 import dev.osianj.gazette.fetch.ImageFetcher
+import dev.osianj.gazette.fetch.NetworkStatus
+import dev.osianj.gazette.reader.ReaderExtractor
+import dev.osianj.gazette.reader.ReaderRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import dev.osianj.gazette.fetch.FeedParser
 
 /** Manual dependency graph; one instance lives on [GazetteApp]. */
@@ -24,4 +30,8 @@ class AppContainer(context: Context) {
     val editionBuilder = EditionBuilder(database, feedRepository, imageFetcher, context.filesDir)
     val editionStore = EditionStore(database, context.filesDir)
     val editionScheduler = EditionScheduler(context)
+    val networkStatus = NetworkStatus(context)
+    val reader = ReaderRepository(database, ReaderExtractor(httpClient), context.filesDir, networkStatus::isUnmetered)
+    /** For work that should outlive a screen, such as fetching clean copies after a refresh. */
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 }

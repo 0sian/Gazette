@@ -13,6 +13,7 @@ sealed interface Route {
     data class Page(val id: Long) : Route
     data object Archive : Route
     data class ArchivedEdition(val editionId: Long) : Route
+    data class Reader(val editionId: Long, val articleId: Long) : Route
 
     fun encode(): String = when (this) {
         Edition -> "edition"
@@ -21,6 +22,7 @@ sealed interface Route {
         is Page -> "page/$id"
         Archive -> "archive"
         is ArchivedEdition -> "archived/$editionId"
+        is Reader -> "reader/$editionId/$articleId"
     }
 
     companion object {
@@ -30,6 +32,7 @@ sealed interface Route {
             s == "archive" -> Archive
             s.startsWith("page/") -> Page(s.removePrefix("page/").toLong())
             s.startsWith("archived/") -> ArchivedEdition(s.removePrefix("archived/").toLong())
+            s.startsWith("reader/") -> s.removePrefix("reader/").split('/').let { Reader(it[0].toLong(), it[1].toLong()) }
             else -> Edition
         }
     }
@@ -50,6 +53,9 @@ class Navigator(initial: List<Route>) {
     }
 
     fun encode() = stack.map { it.encode() }
+
+    /** Screens currently on the stack, for keeping their saved state (and dropping the rest). */
+    val keys: List<String> get() = encode()
 }
 
 @Composable
