@@ -18,7 +18,7 @@ android {
     defaultConfig {
         applicationId = "dev.osianj.gazette"
         minSdk = 29
-        targetSdk = 35
+        targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
     }
