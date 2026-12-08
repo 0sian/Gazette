@@ -46,8 +46,15 @@ class LayoutEngine(private val config: LayoutConfig = LayoutConfig()) {
                 pages += SectionBuilder(owned, byFeed, front = pages.isEmpty(), now = input.now).build()
             }
         }
-        if (pages.isEmpty()) return EditionLayout(emptyList())
-        return EditionLayout(pages + LaidOutPage(kind = PageKind.END))
+        val all = if (pages.isEmpty()) emptyList() else pages + LaidOutPage(kind = PageKind.END)
+        return EditionLayout(
+            pages = all,
+            pageUnits = config.pageUnits,
+            mastheadUnits = config.mastheadUnits,
+            leadUnits = config.leadUnits,
+            secondaryUnits = config.secondaryUnits,
+            briefUnits = config.briefUnits,
+        )
     }
 
     private data class FeedPosition(val section: Int, val rankIndex: Int) {

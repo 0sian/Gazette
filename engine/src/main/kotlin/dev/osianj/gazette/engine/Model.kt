@@ -132,8 +132,20 @@ data class LaidOutPage(
     val unitsUsed: Int = 0,
 )
 
+/**
+ * A finished edition. The unit sizes it was laid out with travel with it, so the UI can turn
+ * units into screen space: a page's height is [pageUnits] full-width units, of which the
+ * masthead takes [mastheadUnits] on the front page.
+ */
 @Serializable
-data class EditionLayout(val pages: List<LaidOutPage>) {
+data class EditionLayout(
+    val pages: List<LaidOutPage>,
+    val pageUnits: Int = 16,
+    val mastheadUnits: Int = 3,
+    val leadUnits: Int = 7,
+    val secondaryUnits: Int = 2,
+    val briefUnits: Int = 1,
+) {
     val storyPages get() = pages.filter { it.kind != PageKind.END }
     val slots get() = pages.flatMap { it.slots }
     val isEmpty get() = slots.isEmpty()

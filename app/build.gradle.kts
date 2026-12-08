@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.roborazzi)
 }
 
 android {
@@ -35,6 +36,14 @@ android {
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true
+    }
+}
+
+androidComponents {
+    // Unit tests (including the screenshot tests, which need the debug-only Compose test
+    // manifest) run against the debug variant only.
+    beforeVariants(selector().withBuildType("release")) {
+        (it as com.android.build.api.variant.HasUnitTestBuilder).enableUnitTest = false
     }
 }
 
@@ -74,4 +83,15 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.room.testing)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.junit.rule)
+}
+
+roborazzi {
+    // Reference screenshots live in the repo so layout changes show up in review.
+    outputDir.set(file("src/test/screenshots"))
 }

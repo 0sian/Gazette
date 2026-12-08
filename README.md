@@ -6,8 +6,16 @@ Gazette turns the feeds you follow into a finite, paginated paper that's ready w
 wake up. You turn the pages with a swipe, and when you reach the back page you've read
 today's news. No infinite scroll, no algorithm, no account.
 
-> **Status:** early development. Feed fetching, storage and OPML import/export work; the
-> paper itself is being built. See [the milestone plan](docs/ARCHITECTURE.md#milestones).
+<p align="center">
+  <img src="app/src/test/screenshots/01_front.png" width="260" alt="Front page of a sample edition">
+  <img src="app/src/test/screenshots/05_turning.png" width="260" alt="A page mid-turn">
+  <img src="app/src/test/screenshots/04_end.png" width="260" alt="The back page">
+</p>
+
+> **Status:** early development. Feed fetching, the layout engine and the paper itself work;
+> settings, overnight generation and the reader are in progress. See
+> [the milestone plan](docs/ARCHITECTURE.md#milestones). (The screenshots use a fictional
+> sample edition.)
 
 ## How it works
 
@@ -33,6 +41,8 @@ Requirements: JDK 21 and the Android SDK (platform 35).
 ```sh
 ./gradlew test            # unit tests (engine + app, via Robolectric)
 ./gradlew assembleDebug   # app/build/outputs/apk/debug/app-debug.apk
+./gradlew recordRoborazziDebug   # re-render the reference screenshots in app/src/test/screenshots
+./gradlew verifyRoborazziDebug   # fail if the UI no longer matches them
 ```
 
 If your default JDK is newer than 21, point Gradle at 21:
@@ -54,3 +64,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Licence
 
 Gazette is free software under the [GNU General Public License v3.0](LICENSE).
+
+The bundled typefaces, [Playfair Display](licenses/OFL-PlayfairDisplay.txt) and
+[Source Serif 4](licenses/OFL-SourceSerif4.txt), are used under the SIL Open Font License 1.1.
