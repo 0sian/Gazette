@@ -1,5 +1,6 @@
 package dev.osianj.gazette.reader
 
+import dev.osianj.gazette.fetch.HtmlText
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
@@ -66,7 +67,7 @@ object ReaderContent {
         val out = mutableListOf<ReaderBlock>()
         raw.forEachIndexed { i, block ->
             val text = block.plainText()
-            val drop = (i == 0 && headline != null && normalise(text) == normalise(headline)) ||
+            val drop = (i == 0 && headline != null && HtmlText.normalise(text) == HtmlText.normalise(headline)) ||
                 isFurniture(block, byline) ||
                 out.any { it.plainText() == text }
             if (!drop) out += block
@@ -184,7 +185,6 @@ object ReaderContent {
             """(please )?use .{0,30}browser for .{0,40}|.{0,60}video (player|is unavailable|can ?not be played).{0,40})""",
     )
 
-    private fun normalise(s: String) = s.lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
 
     /** Builds one [RichText], collapsing whitespace the way a browser would. */
     private class Inline {

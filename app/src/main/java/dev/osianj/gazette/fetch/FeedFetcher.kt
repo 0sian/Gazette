@@ -95,7 +95,7 @@ class FeedFetcher(private val client: OkHttpClient) {
             val headerCharset = contentType
                 ?.let { Regex("charset=\"?([\\w.:-]+)", RegexOption.IGNORE_CASE).find(it)?.groupValues?.get(1) }
                 ?.let(::charsetOrNull)
-            if (headerCharset != null) return String(bytes, headerCharset).removePrefix("﻿")
+            if (headerCharset != null) return String(bytes, headerCharset).removePrefix("\uFEFF")
             if (bytes.size >= 3 && bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte() && bytes[2] == 0xBF.toByte()) {
                 return String(bytes, 3, bytes.size - 3, Charsets.UTF_8)
             }

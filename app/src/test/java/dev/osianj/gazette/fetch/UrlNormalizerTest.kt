@@ -6,6 +6,13 @@ import org.junit.Test
 
 class UrlNormalizerTest {
 
+    @Test fun displayHostIsTheSiteName() {
+        assertEquals("bbc.co.uk", UrlNormalizer.displayHost("https://www.bbc.co.uk/news/world-123"))
+        assertEquals("theguardian.com", UrlNormalizer.displayHost("https://m.theguardian.com/uk"))
+        assertEquals("blog.example.com", UrlNormalizer.displayHost("http://blog.example.com/feed.xml"))
+        assertEquals("not a url", UrlNormalizer.displayHost(" not a url "))
+    }
+
     @Test fun schemeWwwAndTrailingSlashIgnored() {
         assertEquals(
             UrlNormalizer.canonical("https://www.Example.com/story/"),

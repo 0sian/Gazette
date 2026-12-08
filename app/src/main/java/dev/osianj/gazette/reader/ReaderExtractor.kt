@@ -54,12 +54,7 @@ class ReaderExtractor(private val client: Call.Factory) {
             else -> fromReadability
         } ?: return null
 
-        val polished = Jsoup.parseBodyFragment(chosen).body().apply { select("h1").remove() }.html()
-        val byline = (readability?.byline ?: metaByline)?.let(::cleanByline) ?: ReaderContent.findByline(polished)
-        // Measured on what the reader will actually show, furniture lines excluded.
-        val length = ReaderContent.blocks(polished, byline = byline).sumOf { it.plainText().length }
-        if (length < MIN_TEXT_CHARS) return null
-        return ExtractedStory(polished, byline, length)
+        return finish(chosen) { polished -> (readability?.byline ?: metaByline)?.let(::cleanByline) ?: ReaderContent.findByline(polished) }
     }
 
     /** Removes navigation, promos and other page furniture, but never the article itself. */
@@ -105,9 +100,6 @@ class ReaderExtractor(private val client: Call.Factory) {
         }
     }
 
-    private fun cleanByline(raw: String): String? =
-        ReaderContent.tidyByline(raw.trim().replace(Regex("^(?:By|BY|by)\\s*"), ""))?.takeIf { it.length < 120 }
-
     private fun paragraphText(el: Element): Int = el.select("p").sumOf { it.text().length }
 
     companion object {
@@ -115,6 +107,26 @@ class ReaderExtractor(private val client: Call.Factory) {
         const val MIN_TEXT_CHARS = 500
         private const val PREFER_READABILITY = 0.8
         private const val MAX_ABOVE_HEADLINE = 300
+
+        /**
+         * The full text a feed ships with a story, cleaned the same way as a page. Null when it's
+         * only a teaser: the same length bar as a page applies.
+         */
+        fun feedCopy(url: String, html: String): String? =
+            finish(ReaderContent.clean(html, url), ReaderContent::findByline)?.html
+
+        /** Drops the headline (the reader prints its own) and rejects anything too short to read. */
+        private fun finish(cleanHtml: String, byline: (String) -> String?): ExtractedStory? {
+            val polished = Jsoup.parseBodyFragment(cleanHtml).body().apply { select("h1").remove() }.html()
+            val found = byline(polished)
+            // Measured on what the reader will actually show, furniture lines excluded.
+            val length = ReaderContent.blocks(polished, byline = found).sumOf { it.plainText().length }
+            if (length < MIN_TEXT_CHARS) return null
+            return ExtractedStory(polished, found, length)
+        }
+
+        private fun cleanByline(raw: String): String? =
+            ReaderContent.tidyByline(raw.trim().replace(Regex("^(?:By|BY|by)\\s*"), ""))?.takeIf { it.length < 120 }
 
         private val FURNITURE = Regex(
             "comment|newsletter|related|promo|share|social|subscribe|signup|sign-up|cookie|consent|popup|modal|" +

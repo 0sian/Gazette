@@ -55,7 +55,7 @@ class EditionBuilderTest {
     private var now = day1
     private val config = LayoutConfig()
 
-    private data class Item(val slug: String, val title: String, val publishedAt: Instant, val image: String? = null, val description: String? = null)
+    private data class Item(val slug: String, val title: String, val publishedAt: Instant, val image: String? = null, val description: String? = null, val content: String? = null)
 
     private val items = mutableListOf<Item>()
     private val routes = mutableMapOf<String, (RecordedRequest) -> MockResponse>()
@@ -224,6 +224,17 @@ class EditionBuilderTest {
         assertEquals(pictured.size, pictured.map { File(files.root, it.imagePath!!).readBytes().contentHashCode() }.toSet().size)
     }
 
+    @Test fun aFeedsFullTextIsKeptForTheReader() = runBlocking {
+        val full = "<p>${"The library will now open on Saturdays and Sundays from nine until five. ".repeat(10)}</p>"
+        items[1] = items[1].copy(content = full)
+        items[2] = items[2].copy(content = "<p>Just a teaser.</p>")
+        subscribe()
+        val printed = builder.generate(now, config) as GenerateResult.Printed
+        val articles = db.editionDao().getArticles(printed.editionId).associateBy { it.title }
+        assertTrue(articles.getValue("Library extends weekend opening hours").feedHtml!!.contains("open on Saturdays"))
+        assertNull("a teaser isn't worth keeping", articles.getValue("Council approves new cycle lanes downtown").feedHtml)
+    }
+
     @Test fun noFeedsMeansNoEdition() = runBlocking {
         assertEquals(GenerateResult.NoFeeds, builder.generate(now, config))
     }
@@ -268,11 +279,12 @@ class EditionBuilderTest {
               <description><![CDATA[${item.description ?: "${item.title}. More details about this story follow in the full report from our correspondent."}]]></description>
               <pubDate>${ZonedDateTime.ofInstant(item.publishedAt, ZoneOffset.UTC).format(rfc)}</pubDate>
               $image
+              ${item.content?.let { "<content:encoded><![CDATA[$it]]></content:encoded>" } ?: ""}
             </item>
             """.trimIndent()
         }
         return """<?xml version="1.0" encoding="UTF-8"?>
-            <rss version="2.0"><channel><title>Town Crier</title><link>${url("/")}</link><description>Local news</description>
+            <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Town Crier</title><link>${url("/")}</link><description>Local news</description>
             $entries
             </channel></rss>"""
     }

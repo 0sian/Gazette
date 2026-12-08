@@ -14,7 +14,7 @@ sealed interface ReaderState {
     data object Loading : ReaderState
     data object Missing : ReaderState
     data class Ready(val story: ReaderStory, val blocks: List<ReaderBlock>) : ReaderState
-    /** No clean copy (paywall, video, offline): show the summary and offer the original. */
+    /** No clean copy and no full text from the feed (paywall, video, offline): show the summary and offer the original. */
     data class Unavailable(val story: ReaderStory) : ReaderState
 }
 
@@ -51,8 +51,9 @@ class ReaderRepository(
             article = dao.getArticle(editionId, articleId) ?: return ReaderState.Missing
         }
         val story = article.toStory()
-        val html = article.readerHtml
-        return if (article.readerStatus == ReaderStatus.EXTRACTED && html != null) {
+        // The page's clean copy, or else the full text the feed came with.
+        val html = article.readerHtml?.takeIf { article.readerStatus == ReaderStatus.EXTRACTED } ?: article.feedHtml
+        return if (html != null) {
             ReaderState.Ready(story, ReaderContent.blocks(html, article.title, article.author))
         } else {
             ReaderState.Unavailable(story)

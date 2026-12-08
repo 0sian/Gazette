@@ -5,7 +5,6 @@ import dev.osianj.gazette.data.FeedRepository
 import dev.osianj.gazette.data.db.ArticleEntity
 import dev.osianj.gazette.data.db.EditionArticleEntity
 import dev.osianj.gazette.data.db.EditionEntity
-import dev.osianj.gazette.data.db.EditionStatus
 import dev.osianj.gazette.data.db.GazetteDatabase
 import dev.osianj.gazette.engine.EditionCodec
 import dev.osianj.gazette.engine.EditionLayout
@@ -18,6 +17,7 @@ import dev.osianj.gazette.engine.RankedFeed
 import dev.osianj.gazette.engine.SectionSpec
 import dev.osianj.gazette.fetch.ImageFetcher
 import dev.osianj.gazette.fetch.SavedImage
+import dev.osianj.gazette.reader.ReaderExtractor
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -73,7 +73,7 @@ class EditionBuilder(
             feeds.refreshAll()
         }
 
-        val windowStart = windowStart(editionDao.latestReadyBefore(date.toString())?.windowEnd, now)
+        val windowStart = windowStart(editionDao.latestBefore(date.toString())?.windowEnd, now)
 
         val feedTitles = enabled.associate { it.id to it.title.ifBlank { it.url } }
         val pages = db.pageDao().getAll()
@@ -120,13 +120,18 @@ class EditionBuilder(
             saved[a.id]?.let { ImageInfo(relativePath(it.file), it.width, it.height) }
         }
 
+        // The feed's own full text, where it ships one, so the reader has something when the page won't load.
+        val feedCopies = final.slots.associate { slot ->
+            val a = byId.getValue(slot.articleId)
+            a.id to a.contentHtml?.let { html -> runCatching { ReaderExtractor.feedCopy(a.url, html) }.getOrNull() }
+        }
+
         val number = editionDao.maxNumber() + 1
         val editionId = try {
             db.withTransaction {
                 val id = editionDao.upsert(
                     EditionEntity(
                         date = date.toString(),
-                        status = EditionStatus.READY,
                         generatedAt = now.toEpochMilli(),
                         windowStart = windowStart,
                         windowEnd = now.toEpochMilli(),
@@ -153,6 +158,7 @@ class EditionBuilder(
                             imagePath = image?.let { relativePath(it.file) },
                             imageWidth = image?.width,
                             imageHeight = image?.height,
+                            feedHtml = feedCopies[a.id],
                         )
                     },
                 )

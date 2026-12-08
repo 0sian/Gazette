@@ -35,6 +35,32 @@ class MigrationTest {
         }
     }
 
+    @Test fun twoToThreeKeepsEditionsAndAddsTheFeedsCopy() {
+        helper.createDatabase(DB, 2).use { db ->
+            db.execSQL(
+                "INSERT INTO editions (id, date, status, generatedAt, windowStart, windowEnd, layoutJson, number, storyCount) " +
+                    "VALUES (4, '2026-12-08', 'READY', 5, 1, 5, '{}', 12, 1)",
+            )
+            db.execSQL(
+                "INSERT INTO edition_articles (editionId, articleId, feedId, feedTitle, title, summary, url, canonicalUrl, publishedAt, readerStatus) " +
+                    "VALUES (4, 1, 9, 'Deals', 'POSTAL 2', '', 'https://deals.example/n/1', 'deals.example/n/1', 1, 'PENDING')",
+            )
+        }
+        helper.runMigrationsAndValidate(DB, 3, true).use { db ->
+            db.query("SELECT date, number, layoutJson FROM editions").use { c ->
+                c.moveToFirst()
+                assertEquals("2026-12-08", c.getString(0))
+                assertEquals(12, c.getInt(1))
+                assertEquals("{}", c.getString(2))
+            }
+            db.query("SELECT title, feedHtml FROM edition_articles").use { c ->
+                c.moveToFirst()
+                assertEquals("POSTAL 2", c.getString(0))
+                assertNull(c.getString(1))
+            }
+        }
+    }
+
     private companion object {
         const val DB = "migration-test.db"
     }

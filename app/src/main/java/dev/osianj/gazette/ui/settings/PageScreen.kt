@@ -52,8 +52,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.osianj.gazette.data.db.FeedEntity
+import dev.osianj.gazette.fetch.UrlNormalizer
 import dev.osianj.gazette.engine.LayoutConfig
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import dev.osianj.gazette.ui.plural
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -158,7 +159,7 @@ fun PageScreen(vm: SettingsViewModel, pageId: Long, onBack: () -> Unit) {
                         )
                         Column(Modifier.weight(1f)) {
                             Text(
-                                feed.title.ifBlank { host(feed.url) },
+                                feed.title.ifBlank { UrlNormalizer.displayHost(feed.url) },
                                 style = MaterialTheme.typography.titleMedium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -255,10 +256,9 @@ private fun feedSubtitle(feed: FeedEntity, rank: Int): String = buildString {
     }
     append(tier)
     feed.articleCap?.let { append(" · at most $it ${plural(it, "story", "stories")}") }
-    append(" · ${host(feed.url)}")
+    append(" · ${UrlNormalizer.displayHost(feed.url)}")
 }
 
-private fun host(url: String) = url.toHttpUrlOrNull()?.host?.removePrefix("www.") ?: url
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -267,7 +267,7 @@ private fun FeedSheet(feed: FeedEntity, pages: List<Pair<Long, String>>, vm: Set
     var confirmRemove by remember { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(bottom = 24.dp)) {
-            Text(feed.title.ifBlank { host(feed.url) }, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp))
+            Text(feed.title.ifBlank { UrlNormalizer.displayHost(feed.url) }, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp))
             Text(feed.url, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
             feed.lastError?.let {
                 Text("Last update failed: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 20.dp))
@@ -329,7 +329,7 @@ private fun FeedSheet(feed: FeedEntity, pages: List<Pair<Long, String>>, vm: Set
     if (confirmRemove) {
         AlertDialog(
             onDismissRequest = { confirmRemove = false },
-            title = { Text("Remove ${feed.title.ifBlank { host(feed.url) }}?") },
+            title = { Text("Remove ${feed.title.ifBlank { UrlNormalizer.displayHost(feed.url) }}?") },
             text = { Text("Its stories stay in past editions in the archive.") },
             confirmButton = {
                 TextButton(onClick = {

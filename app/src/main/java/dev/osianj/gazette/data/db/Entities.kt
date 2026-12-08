@@ -80,7 +80,7 @@ data class ArticleEntity(
     val title: String,
     /** Plain-text summary, already trimmed to a sensible length. */
     val summary: String,
-    /** Full HTML body if the feed ships one; used as a reader fallback. */
+    /** Full HTML body if the feed ships one; copied into an edition as the reader's fallback. */
     val contentHtml: String? = null,
     val imageUrl: String? = null,
     val author: String? = null,
@@ -92,15 +92,12 @@ data class ArticleEntity(
     val subjectUrl: String? = null,
 )
 
-enum class EditionStatus { BUILDING, READY, FAILED }
-
 /** One day's paper. [layoutJson] is the engine's serialised page/slot model. */
 @Entity(tableName = "editions", indices = [Index(value = ["date"], unique = true)])
 data class EditionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     /** ISO local date, e.g. 2026-12-08. */
     val date: String,
-    val status: EditionStatus,
     val generatedAt: Long,
     val windowStart: Long,
     val windowEnd: Long,
@@ -144,4 +141,9 @@ data class EditionArticleEntity(
     val imageHeight: Int? = null,
     val readerHtml: String? = null,
     val readerStatus: ReaderStatus = ReaderStatus.PENDING,
+    /**
+     * The full text the feed shipped with the story, already cleaned, for when the page itself
+     * can't be read (paywall, blocked, offline). Null when the feed only gave a teaser.
+     */
+    val feedHtml: String? = null,
 )

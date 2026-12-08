@@ -39,7 +39,7 @@ class EditionViewModel(app: Application) : AndroidViewModel(app) {
     val status: StateFlow<String?> = _status.asStateFlow()
 
     val state: StateFlow<EditionState> = combine(
-        db.editionDao().observeLatestReady().mapLatest { it?.let { e -> container.editionStore.load(e) } },
+        db.editionDao().observeLatest().mapLatest { it?.let { e -> container.editionStore.load(e) } },
         db.feedDao().observeAll().map { it.isNotEmpty() }.distinctUntilChanged(),
         generating,
     ) { edition, hasFeeds, busy ->
@@ -67,7 +67,7 @@ class EditionViewModel(app: Application) : AndroidViewModel(app) {
             val dao = db.editionDao()
             if (dao.getByDate(today.toString()) != null) return@launch
             if (db.feedDao().getEnabled().isEmpty()) return@launch
-            val firstRun = dao.latestReady() == null
+            val firstRun = dao.latest() == null
             val delivered = !now.toLocalTime().isBefore(container.prefs.editionTime.value)
             when {
                 firstRun -> generate()

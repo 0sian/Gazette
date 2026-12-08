@@ -16,6 +16,10 @@ object UrlNormalizer {
         "guccounter", "guce_referrer", "guce_referrer_sig", "rss", "feed",
     )
 
+    /** The site's name as people say it: "bbc.co.uk" for "https://www.bbc.co.uk/news/…". */
+    fun displayHost(url: String): String =
+        url.trim().toHttpUrlOrNull()?.host?.removePrefix("www.")?.removePrefix("m.") ?: url.trim()
+
     fun canonical(url: String): String {
         val parsed = url.trim().toHttpUrlOrNull() ?: return url.trim().lowercase()
         val host = parsed.host.removePrefix("www.").removePrefix("m.")

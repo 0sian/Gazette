@@ -42,11 +42,6 @@ object PageCapacity {
 
     fun layoutConfig(configuration: Configuration) = layoutConfig(configuration.screenHeightDp, configuration.fontScale)
 
-    /** Page units for a normal-size screen, for callers that only need the count. */
-    fun units(screenHeightDp: Int, fontScale: Float): Int = layoutConfig(screenHeightDp, fontScale).pageUnits
-
-    fun units(configuration: Configuration): Int = layoutConfig(configuration).pageUnits
-
     /** The front page must still hold the masthead, the lead and one more story. */
     private fun fit(units: Float, shape: LayoutConfig): Int {
         val min = shape.mastheadUnits + shape.leadUnits + shape.secondaryUnits + shape.briefUnits

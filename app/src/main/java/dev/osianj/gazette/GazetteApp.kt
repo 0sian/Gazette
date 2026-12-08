@@ -7,7 +7,7 @@ class GazetteApp : Application(), Configuration.Provider {
     lateinit var container: AppContainer
         private set
 
-    /** Lets WorkManager initialise on first use rather than only through its startup provider. */
+    /** WorkManager starts on first use with this configuration; the manifest removes its startup initialiser. */
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().build()
 

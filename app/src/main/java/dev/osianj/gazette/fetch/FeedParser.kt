@@ -47,7 +47,7 @@ class FeedParser(private val rssParser: RssParser = RssParserBuilder().build()) 
             val fallbackAuthor = rssAuthors[item.guid?.trim()] ?: rssAuthors[item.link?.trim()]
             toArticle(item, siteUrl ?: feedUrl, fallbackAuthor)
         }
-        val title = HtmlText.toPlainText(channel.title).ifBlank { siteUrl?.let(::hostOf) ?: hostOf(feedUrl) }
+        val title = HtmlText.toPlainText(channel.title).ifBlank { UrlNormalizer.displayHost(siteUrl ?: feedUrl) }
         return ParsedFeed(title = title, siteUrl = siteUrl, articles = articles)
     }
 
@@ -112,7 +112,7 @@ class FeedParser(private val rssParser: RssParser = RssParserBuilder().build()) 
 
     companion object {
         fun looksLikeHtml(body: String): Boolean {
-            val head = body.trimStart('﻿', ' ', '\n', '\r', '\t').take(512).lowercase()
+            val head = body.trimStart('\uFEFF', ' ', '\n', '\r', '\t').take(512).lowercase()
             return head.startsWith("<!doctype html") || head.startsWith("<html") ||
                 ("<html" in head && "<rss" !in head && "<feed" !in head && "<rdf" !in head)
         }
@@ -138,15 +138,13 @@ class FeedParser(private val rssParser: RssParser = RssParserBuilder().build()) 
         internal fun subjectLink(html: String?, title: String, base: String, itemUrl: String?): String? {
             if (html.isNullOrBlank() || title.isBlank()) return null
             val first = Jsoup.parseBodyFragment(html, base).selectFirst("a[href]") ?: return null
-            val text = normaliseTitle(first.text())
-            if (text.length < 3 || !normaliseTitle(title).startsWith(text)) return null
+            val text = HtmlText.normalise(first.text())
+            if (text.length < 3 || !HtmlText.normalise(title).startsWith(text)) return null
             val href = UrlNormalizer.resolve(base, first.attr("href")) ?: return null
             if (!href.startsWith("http")) return null
             if (itemUrl != null && UrlNormalizer.canonical(href) == UrlNormalizer.canonical(itemUrl)) return null
             return href
         }
-
-        private fun normaliseTitle(s: String) = s.lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
 
         /** RSS authors are often "someone@example.com (Jane Doe)"; keep the name. */
         internal fun cleanAuthor(raw: String?): String? {
@@ -155,8 +153,5 @@ class FeedParser(private val rssParser: RssParser = RssParserBuilder().build()) 
             if (Regex("""^\S+@\S+$""").matches(text)) return null
             return text
         }
-
-        private fun hostOf(url: String): String =
-            UrlNormalizer.canonical(url).substringBefore('/')
     }
 }

@@ -7,12 +7,12 @@ import org.junit.Test
 class PageCapacityTest {
 
     @Test fun typicalPhoneGetsAbout17Units() {
-        assertEquals(17, PageCapacity.units(screenHeightDp = 891, fontScale = 1f))
+        assertEquals(17, PageCapacity.layoutConfig(screenHeightDp = 891, fontScale = 1f).pageUnits)
     }
 
     @Test fun largerFontsMeanFewerUnits() {
-        val normal = PageCapacity.units(891, 1f)
-        val large = PageCapacity.units(891, 1.3f)
+        val normal = PageCapacity.layoutConfig(891, 1f).pageUnits
+        val large = PageCapacity.layoutConfig(891, 1.3f).pageUnits
         assertTrue(normal > large)
     }
 
@@ -28,7 +28,7 @@ class PageCapacityTest {
     }
 
     @Test fun smallFontScaleDoesNotCramMore() {
-        assertEquals(PageCapacity.units(891, 1f), PageCapacity.units(891, 0.85f))
+        assertEquals(PageCapacity.layoutConfig(891, 1f).pageUnits, PageCapacity.layoutConfig(891, 0.85f).pageUnits)
     }
 
     @Test fun alwaysAValidEngineConfig() {

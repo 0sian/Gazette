@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import dev.osianj.gazette.fetch.UrlNormalizer
 import dev.osianj.gazette.reader.ReaderBlock
 import dev.osianj.gazette.reader.ReaderState
 import dev.osianj.gazette.reader.ReaderStory
@@ -57,7 +58,6 @@ import dev.osianj.gazette.ui.paper.Rule
 import dev.osianj.gazette.ui.paper.StoryImage
 import dev.osianj.gazette.ui.theme.Paper
 import dev.osianj.gazette.ui.theme.paperBackground
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -231,7 +231,7 @@ private fun Footer(story: ReaderStory, onOpenOriginal: (String) -> Unit, note: S
         Spacer(Modifier.height(16.dp))
     }
     Rule(1.dp)
-    val host = story.url.toHttpUrlOrNull()?.host?.removePrefix("www.") ?: story.url
+    val host = UrlNormalizer.displayHost(story.url)
     Row(
         Modifier
             .fillMaxWidth()

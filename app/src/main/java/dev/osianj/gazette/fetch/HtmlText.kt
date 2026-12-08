@@ -6,6 +6,11 @@ import org.jsoup.nodes.Element
 /** Turns the HTML that feeds stuff into titles and descriptions into clean plain text. */
 object HtmlText {
 
+    /** Lower case, with anything that isn't a letter or digit collapsed to single spaces: for comparing titles. */
+    fun normalise(s: String): String = s.lowercase().replace(NON_WORD, " ").trim()
+
+    private val NON_WORD = Regex("[^\\p{L}\\p{N}]+")
+
     const val SUMMARY_MAX_CHARS = 600
 
     /** Boilerplate WordPress and friends append to every description. */

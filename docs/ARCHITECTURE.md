@@ -24,8 +24,8 @@ Dependency injection is manual: `AppContainer` is created once by `GazetteApp`.
 | `PageEntity` | A section: `name`, `position`, `breakingEnabled` |
 | `FeedEntity` | A subscription: `url`, `title`, `pageId`, `rank` (1 = lead), `articleCap`, HTTP validators, last error |
 | `ArticleEntity` | A story as seen in a feed, unique by `(feedId, guid)`, with a `canonicalUrl` for cross-feed dedupe. Pruned after 14 days. |
-| `EditionEntity` | One day's paper: `date`, `status`, freshness window, serialised layout |
-| `EditionArticleEntity` | A frozen copy of each printed story, with its local image and pre-extracted reader HTML |
+| `EditionEntity` | One day's paper: `date`, freshness window, serialised layout. Saved in one transaction, so an edition either exists whole or not at all |
+| `EditionArticleEntity` | A frozen copy of each printed story, with its local image, pre-extracted reader HTML and the feed's own full text where it ships one |
 
 Editions copy their articles, so removing a feed or pruning articles never breaks the archive.
 Editions older than seven days are deleted together with their image folder.
@@ -101,8 +101,11 @@ capacity based on the screen size, and page 1 gives up some of it to the masthea
   datelines, author bios, lone links, "Advertisement"-style labels and repeats.
 - Pictures inside stories are dropped so the reader works offline; the lead picture is the one
   already stored with the edition.
-- Under 500 characters of text (paywall, video page, link post) counts as no clean copy: the
-  reader shows the summary and a link to the original.
+- Under 500 characters of text (paywall, video page, link post) counts as no clean copy.
+- Some feeds ship each story's full text. When it clears the same 500-character bar it's
+  cleaned and stored with the edition, and the reader falls back to it when the page can't
+  be read (paywall, blocked, offline). The page's own copy still comes first.
+- With neither, the reader shows the summary and a link to the original.
 
 ## Milestones
 

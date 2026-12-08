@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.osianj.gazette.engine.LaidOutPage
 import dev.osianj.gazette.engine.PageKind
+import dev.osianj.gazette.ui.plural
 import dev.osianj.gazette.ui.theme.Paper
 import dev.osianj.gazette.ui.theme.paperBackground
 import java.time.format.DateTimeFormatter
@@ -263,8 +264,8 @@ fun EndPage(edition: EditionUi, modifier: Modifier = Modifier) {
         val stories = edition.storyCount
         val sections = edition.sectionCount
         BasicText(
-            "$stories ${if (stories == 1) "story" else "stories"} from ${edition.feedCount} " +
-                "${if (edition.feedCount == 1) "feed" else "feeds"}, in $sections ${if (sections == 1) "section" else "sections"}.",
+            "$stories ${plural(stories, "story", "stories")} from ${edition.feedCount} " +
+                "${plural(edition.feedCount, "feed")}, in $sections ${plural(sections, "section")}.",
             style = type.body.copy(color = colors.ink, textAlign = TextAlign.Center),
         )
         Spacer(Modifier.height(8.dp))

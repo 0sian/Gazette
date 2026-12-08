@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.osianj.gazette.BuildConfig
 import dev.osianj.gazette.data.Appearance
+import dev.osianj.gazette.ui.plural
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
@@ -119,8 +120,6 @@ val Appearance.label
         Appearance.DAY -> "Day (cream newsprint)"
         Appearance.NIGHT -> "Night (dark)"
     }
-
-fun plural(n: Int, word: String, plural: String = word + "s") = if (n == 1) word else plural
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

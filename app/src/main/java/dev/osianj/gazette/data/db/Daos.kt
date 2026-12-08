@@ -96,12 +96,6 @@ interface ArticleDao {
     @Query("SELECT * FROM articles WHERE publishedAt >= :since ORDER BY publishedAt DESC")
     suspend fun getPublishedSince(since: Long): List<ArticleEntity>
 
-    @Query("SELECT * FROM articles WHERE feedId = :feedId ORDER BY publishedAt DESC")
-    suspend fun getForFeed(feedId: Long): List<ArticleEntity>
-
-    @Query("SELECT COUNT(*) FROM articles WHERE feedId = :feedId")
-    suspend fun countForFeed(feedId: Long): Int
-
     @Query("DELETE FROM articles WHERE fetchedAt < :cutoff")
     suspend fun deleteFetchedBefore(cutoff: Long): Int
 }
@@ -117,17 +111,17 @@ interface EditionDao {
     @Query("SELECT * FROM editions WHERE date = :date")
     suspend fun getByDate(date: String): EditionEntity?
 
-    @Query("SELECT * FROM editions WHERE status = 'READY' ORDER BY date DESC")
-    fun observeReady(): Flow<List<EditionEntity>>
+    @Query("SELECT * FROM editions ORDER BY date DESC")
+    fun observeAll(): Flow<List<EditionEntity>>
 
-    @Query("SELECT * FROM editions WHERE status = 'READY' ORDER BY date DESC LIMIT 1")
-    fun observeLatestReady(): Flow<EditionEntity?>
+    @Query("SELECT * FROM editions ORDER BY date DESC LIMIT 1")
+    fun observeLatest(): Flow<EditionEntity?>
 
-    @Query("SELECT * FROM editions WHERE status = 'READY' ORDER BY date DESC LIMIT 1")
-    suspend fun latestReady(): EditionEntity?
+    @Query("SELECT * FROM editions ORDER BY date DESC LIMIT 1")
+    suspend fun latest(): EditionEntity?
 
-    @Query("SELECT * FROM editions WHERE status = 'READY' AND date < :date ORDER BY date DESC LIMIT 1")
-    suspend fun latestReadyBefore(date: String): EditionEntity?
+    @Query("SELECT * FROM editions WHERE date < :date ORDER BY date DESC LIMIT 1")
+    suspend fun latestBefore(date: String): EditionEntity?
 
     @Query("SELECT generatedAt FROM editions")
     suspend fun allGeneratedAt(): List<Long>

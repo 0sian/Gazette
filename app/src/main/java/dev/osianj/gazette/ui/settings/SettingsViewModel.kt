@@ -11,6 +11,7 @@ import dev.osianj.gazette.data.db.EditionEntity
 import dev.osianj.gazette.data.db.FeedEntity
 import dev.osianj.gazette.data.db.PageEntity
 import dev.osianj.gazette.opml.OpmlException
+import dev.osianj.gazette.ui.plural
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,7 +39,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
             pages.map { PageWithFeeds(it, byPage[it.id].orEmpty().sortedBy { f -> f.rank }) }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val editions: StateFlow<List<EditionEntity>?> = container.database.editionDao().observeReady()
+    val editions: StateFlow<List<EditionEntity>?> = container.database.editionDao().observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
@@ -117,8 +118,8 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
             } ?: return@launch say("Couldn't open that file")
             say(
                 buildString {
-                    append("Imported ${summary.added} ${if (summary.added == 1) "feed" else "feeds"}")
-                    if (summary.pagesCreated > 0) append(" into ${summary.pagesCreated} new ${if (summary.pagesCreated == 1) "page" else "pages"}")
+                    append("Imported ${summary.added} ${plural(summary.added, "feed")}")
+                    if (summary.pagesCreated > 0) append(" into ${summary.pagesCreated} new ${plural(summary.pagesCreated, "page")}")
                     if (summary.skipped > 0) append(" (${summary.skipped} already followed)")
                 },
             )

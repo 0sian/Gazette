@@ -58,6 +58,7 @@ class FeedRepositoryTest {
     private fun url(path: String) = server.url(path).toString()
     private fun xml(body: String) = MockResponse().setBody(body).setHeader("Content-Type", "application/xml")
     private fun page(name: String) = runBlocking { repo.createPage(name)!! }
+    private suspend fun articlesOf(feedId: Long) = db.articleDao().getPublishedSince(0).filter { it.feedId == feedId }
 
     @Test fun addFeedDirectly() = runBlocking {
         routes["/rss"] = { xml(TestResources.text("feeds/rss2.xml")) }
@@ -67,7 +68,7 @@ class FeedRepositoryTest {
         assertEquals(1, added.feed.rank)
         assertEquals(3, added.articleCount)
 
-        val stored = db.articleDao().getForFeed(added.feed.id).associateBy { it.guid }
+        val stored = articlesOf(added.feed.id).associateBy { it.guid }
         val undated = stored.getValue("https://www.example.com/undated")
         assertTrue(undated.publishedEstimated)
         assertEquals(now.toEpochMilli(), undated.publishedAt)
@@ -117,7 +118,7 @@ class FeedRepositoryTest {
             """<item><title>Brand new</title><link>https://www.example.com/new</link><pubDate>Fri, 01 Jan 2027 00:00:00 GMT</pubDate></item><item>""",
         )
         assertEquals(1, repo.refreshAll().newArticles)
-        val fresh = db.articleDao().getForFeed(feed.id).first { it.title == "Brand new" }
+        val fresh = articlesOf(feed.id).first { it.title == "Brand new" }
         assertEquals(now.toEpochMilli(), fresh.publishedAt)
 
         // Server now honours the ETag.
@@ -233,7 +234,7 @@ class FeedRepositoryTest {
         val feed = (repo.addFeed(url("/rss"), page("Tech")) as AddFeedResult.Added).feed
         now = now.plus(Duration.ofDays(15))
         assertEquals(3, repo.pruneArticles())
-        assertEquals(0, db.articleDao().countForFeed(feed.id))
+        assertEquals(0, articlesOf(feed.id).size)
         assertNotNull(db.feedDao().get(feed.id))
     }
 
