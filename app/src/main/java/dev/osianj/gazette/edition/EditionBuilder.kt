@@ -33,7 +33,9 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 sealed interface GenerateResult {
-    data class Printed(val editionId: Long, val stories: Int, val replacedToday: Boolean) : GenerateResult
+    data class Printed(val editionId: Long, val stories: Int) : GenerateResult
+    /** Today's paper is already out; like a real one, it isn't reprinted. */
+    data class AlreadyPrinted(val editionId: Long) : GenerateResult
     /** Nothing published since the last edition that hasn't been printed already. */
     data object NothingNew : GenerateResult
     data object NoFeeds : GenerateResult
@@ -43,7 +45,7 @@ sealed interface GenerateResult {
  * Puts an edition together: fetch feeds, lay out, download pictures, and store a snapshot
  * (layout plus a frozen copy of each story) so the paper and the archive work offline.
  *
- * Generating again on the same day replaces that day's edition, keeping its number and window.
+ * Each day is printed once: asking again on a day that already has an edition changes nothing.
  */
 class EditionBuilder(
     private val db: GazetteDatabase,
@@ -53,7 +55,7 @@ class EditionBuilder(
     private val zone: () -> ZoneId = ZoneId::systemDefault,
 ) {
     private val editionDao = db.editionDao()
-    /** The overnight job and a manual refresh must not build the same day's paper at once. */
+    /** The overnight job and the app (first run, or a missed night) must not build the same day's paper at once. */
     private val lock = Mutex()
 
     suspend fun generate(
@@ -62,6 +64,8 @@ class EditionBuilder(
         fetchFeeds: Boolean = true,
         progress: (String) -> Unit = {},
     ): GenerateResult = lock.withLock {
+        val date = now.atZone(zone()).toLocalDate()
+        editionDao.getByDate(date.toString())?.let { return GenerateResult.AlreadyPrinted(it.id) }
         val enabled = db.feedDao().getEnabled()
         if (enabled.isEmpty()) return GenerateResult.NoFeeds
         if (fetchFeeds) {
@@ -69,9 +73,7 @@ class EditionBuilder(
             feeds.refreshAll()
         }
 
-        val date = now.atZone(zone()).toLocalDate()
-        val today = editionDao.getByDate(date.toString())
-        val windowStart = today?.windowStart ?: windowStart(editionDao.latestReadyBefore(date.toString())?.windowEnd, now)
+        val windowStart = windowStart(editionDao.latestReadyBefore(date.toString())?.windowEnd, now)
 
         val feedTitles = enabled.associate { it.id to it.title.ifBlank { it.url } }
         val pages = db.pageDao().getAll()
@@ -118,10 +120,9 @@ class EditionBuilder(
             saved[a.id]?.let { ImageInfo(relativePath(it.file), it.width, it.height) }
         }
 
-        val number = today?.number ?: (editionDao.maxNumber() + 1)
+        val number = editionDao.maxNumber() + 1
         val editionId = try {
             db.withTransaction {
-                today?.let { editionDao.delete(it.id) }
                 val id = editionDao.upsert(
                     EditionEntity(
                         date = date.toString(),
@@ -164,9 +165,8 @@ class EditionBuilder(
         // Pictures the final layout didn't use (an image that turned out unsuitable).
         val used = final.slots.filter { it.template.hasImage }.mapTo(HashSet()) { it.articleId }
         saved.filterKeys { it !in used }.values.forEach { it.file.delete() }
-        today?.let { File(filesDir, editionDir(it.generatedAt)).deleteRecursively() }
         prune(date)
-        GenerateResult.Printed(editionId, final.slots.size, replacedToday = today != null)
+        GenerateResult.Printed(editionId, final.slots.size)
     }
 
     private suspend fun fetchImages(

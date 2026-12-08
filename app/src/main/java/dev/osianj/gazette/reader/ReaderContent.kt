@@ -179,7 +179,9 @@ object ReaderContent {
         """(?i)(advertisement|skip to (main )?content|comments?|loading comments.*|share( this)?( article| story| page)?|""" +
             """related( articles| stories| topics)?|more on this story|read more|listen to this article.*|""" +
             """sign up.*newsletter.*|follow us.*|(image|photo|photograph|picture|illustration|credit|source)( source)?:.{0,80}|""" +
-            """getty images|story text|copyright.*|©.*)""",
+            """getty images|story text|copyright.*|©.*|""" +
+            // Video-player notices: "Please use Chrome browser for a more accessible video player".
+            """(please )?use .{0,30}browser for .{0,40}|.{0,60}video (player|is unavailable|can ?not be played).{0,40})""",
     )
 
     private fun normalise(s: String) = s.lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()

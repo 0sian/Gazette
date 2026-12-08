@@ -54,6 +54,12 @@ android {
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        // A fresh JVM per test class: Robolectric caches variable-font weights process-wide,
+        // so one screenshot class could otherwise change how the next one renders.
+        unitTests.all {
+            it.forkEvery = 1
+            it.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
+        }
     }
 }
 

@@ -45,14 +45,29 @@ sealed interface PageRow {
 
 object PageRows {
 
-    /** Arranges a page's slots (already ordered lead, secondaries, briefs) into rows. */
-    fun arrange(page: LaidOutPage, layout: EditionLayout): List<PageRow> {
+    /**
+     * An edition set for very large text (see PageCapacity) has two-unit briefs. Decided by the
+     * edition, not today's font setting, so a printed paper never rearranges itself.
+     */
+    fun isLargePrint(layout: EditionLayout): Boolean = layout.briefUnits > 1
+
+    /**
+     * Arranges a page's slots (already ordered lead, secondaries, briefs) into rows.
+     * [singleColumn] (very large text) gives every story the full width; a pair's units become
+     * two full-width rows of half the height, so the page holds exactly what the engine planned.
+     */
+    fun arrange(page: LaidOutPage, layout: EditionLayout, singleColumn: Boolean = false): List<PageRow> {
         val leads = page.slots.filter { it.template.isLead }
         val secondaries = ArrayDeque(page.slots.filter { it.template.isSecondary })
         val briefs = ArrayDeque(page.slots.filter { it.template == Template.BRIEF })
         val rows = mutableListOf<PageRow>()
 
         leads.forEach { rows += PageRow.Lead(it, layout.leadUnits) }
+        if (singleColumn) {
+            secondaries.forEach { rows += PageRow.WideSecondary(it, layout.secondaryUnits) }
+            briefs.forEach { rows += PageRow.WideBrief(it, layout.briefUnits) }
+            return rows
+        }
 
         while (secondaries.size >= 2) {
             rows += PageRow.SecondaryPair(secondaries.removeFirst(), secondaries.removeFirst(), layout.secondaryUnits * 2)

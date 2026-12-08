@@ -89,11 +89,12 @@ fun PageScreen(vm: SettingsViewModel, pageId: Long, onBack: () -> Unit) {
         },
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { adding = true },
-                icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-                text = { Text("Add feed") },
-            )
+            // The content overload, not icon/text: that one hides its label from TalkBack.
+            ExtendedFloatingActionButton(onClick = { adding = true }) {
+                Icon(Icons.Rounded.Add, contentDescription = null)
+                Spacer(Modifier.width(12.dp))
+                Text("Add feed")
+            }
         },
     ) { padding ->
         var order by remember(entry.feeds) { mutableStateOf(entry.feeds) }

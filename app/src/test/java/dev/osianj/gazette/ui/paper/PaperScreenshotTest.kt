@@ -28,7 +28,7 @@ class PaperScreenshotTest {
     @get:Rule val compose = createComposeRule()
 
     private val edition = SampleEdition.build()
-    private val noMenu = PaperMenuActions({}, {}, {})
+    private val noMenu = PaperMenuActions({}, {})
 
     private fun shoot(name: String, theme: PaperTheme = PaperThemes.Classic, content: @Composable () -> Unit) {
         compose.setContent { PaperThemeProvider(theme, content) }

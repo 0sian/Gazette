@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZonedDateTime
 
 sealed interface EditionState {
     data object Loading : EditionState
@@ -50,22 +51,29 @@ class EditionViewModel(app: Application) : AndroidViewModel(app) {
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, EditionState.Loading)
 
+    /** The day an edition was last attempted without printing one, so we don't refetch on every visit. */
+    private var triedEmptyOn: LocalDate? = null
+
     /**
-     * Called whenever the paper comes into view. If there's no edition for today yet (first run,
-     * feeds just added, or the overnight job couldn't run), set one now.
+     * Called whenever the paper comes into view. Like a real paper, each day's edition is set
+     * once and never changes. One is set here only when today's is missing and the delivery time
+     * has passed (the overnight job couldn't run), or on first run, when there's no paper at all.
      */
     fun onShown() {
         if (generating.value) return
         viewModelScope.launch {
-            val today = LocalDate.now().toString()
-            val hasToday = db.editionDao().getByDate(today) != null
-            val hasFeeds = db.feedDao().getEnabled().isNotEmpty()
-            if (!hasToday && hasFeeds) generate()
+            val now = ZonedDateTime.now()
+            val today = now.toLocalDate()
+            val dao = db.editionDao()
+            if (dao.getByDate(today.toString()) != null) return@launch
+            if (db.feedDao().getEnabled().isEmpty()) return@launch
+            val firstRun = dao.latestReady() == null
+            val delivered = !now.toLocalTime().isBefore(container.prefs.editionTime.value)
+            when {
+                firstRun -> generate()
+                delivered && triedEmptyOn != today -> generate()
+            }
         }
-    }
-
-    fun refresh() {
-        if (!generating.value) viewModelScope.launch { generate() }
     }
 
     private suspend fun generate() {
@@ -76,7 +84,11 @@ class EditionViewModel(app: Application) : AndroidViewModel(app) {
             val result = container.editionBuilder.generate(Instant.now(), config) { _status.value = it }
             _status.value = null
             when (result) {
-                GenerateResult.NothingNew -> flash("Nothing new since the last edition")
+                GenerateResult.NothingNew -> {
+                    triedEmptyOn = LocalDate.now()
+                    flash("Nothing new since the last edition")
+                }
+                is GenerateResult.AlreadyPrinted -> Unit
                 is GenerateResult.Printed -> container.appScope.launch { runCatching { container.reader.prefetch(result.editionId) } }
                 GenerateResult.NoFeeds -> Unit
             }

@@ -28,6 +28,11 @@ today's news. No infinite scroll, no algorithm, no account.
   squeezed.
 - **One edition a day.** The paper is put together in the background overnight and stored
   on the device, along with the last seven editions, so the archive works offline.
+  Like a printed paper, an edition never changes once it's out: news that breaks during
+  the day is in tomorrow's.
+- **Large print.** At large system font sizes the paper sets fewer, bigger stories to a
+  page instead of cutting headlines short, and from 150% it switches to a single-column
+  large-print layout. Stories, menus and settings work with TalkBack.
 - **Read in place.** Tapping a story opens a clean reader view, with a link to the original.
 
 ## Privacy

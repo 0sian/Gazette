@@ -1,6 +1,5 @@
 package dev.osianj.gazette.edition
 
-import dev.osianj.gazette.engine.LayoutConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,9 +13,18 @@ class PageCapacityTest {
     @Test fun largerFontsMeanFewerUnits() {
         val normal = PageCapacity.units(891, 1f)
         val large = PageCapacity.units(891, 1.3f)
-        val huge = PageCapacity.units(891, 2f)
-        assertTrue(normal > large && large >= huge)
-        assertEquals(PageCapacity.MIN_UNITS, huge)
+        assertTrue(normal > large)
+    }
+
+    @Test fun largePrintGivesStoriesMoreRoom() {
+        val normal = PageCapacity.layoutConfig(891, 1f)
+        val huge = PageCapacity.layoutConfig(891, 2f)
+        assertTrue(huge.leadUnits > normal.leadUnits)
+        assertTrue(huge.secondaryUnits >= normal.secondaryUnits * 2)
+        assertEquals(huge.secondaryUnits, huge.briefUnits * 2)
+        // Two or three stories to a page, not six.
+        val storiesAfterLead = (huge.pageUnits - huge.leadUnits) / huge.briefUnits
+        assertTrue(storiesAfterLead in 1..4)
     }
 
     @Test fun smallFontScaleDoesNotCramMore() {
@@ -24,8 +32,8 @@ class PageCapacityTest {
     }
 
     @Test fun alwaysAValidEngineConfig() {
-        for (h in listOf(300, 480, 640, 891, 1280, 2400)) for (s in listOf(1f, 1.5f, 2f)) {
-            LayoutConfig(pageUnits = PageCapacity.units(h, s)) // throws if too small
+        for (h in listOf(300, 480, 640, 891, 1280, 2400)) for (s in listOf(1f, 1.3f, 1.5f, 1.8f, 2f, 3f)) {
+            PageCapacity.layoutConfig(h, s).copy() // LayoutConfig's init throws if too small
         }
     }
 }

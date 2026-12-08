@@ -59,11 +59,12 @@ fun PagesScreen(vm: SettingsViewModel, onBack: () -> Unit, onOpenPage: (Long) ->
         topBar = { SettingsTopBar("Pages and feeds", onBack) },
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { creating = true },
-                icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-                text = { Text("New page") },
-            )
+            // The content overload, not icon/text: that one hides its label from TalkBack.
+            ExtendedFloatingActionButton(onClick = { creating = true }) {
+                Icon(Icons.Rounded.Add, contentDescription = null)
+                Spacer(Modifier.width(12.dp))
+                Text("New page")
+            }
         },
     ) { padding ->
         val list = pages ?: return@Scaffold

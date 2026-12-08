@@ -57,6 +57,8 @@ val y = 2</pre>Loose trailing text in the div.</div>""",
                <p>Ryan Whitwam – Dec 8, 2026 12:14 pm |</p>
                <p>Advertisement</p>
                <p>Credit: Getty Images</p>
+               <p>Please use Chrome browser for a more accessible video player</p>
+               <p>This video can not be played</p>
                <p><a href="/x">Ferry timetable changes for the holidays</a></p>
                <p>The bridge reopened on Monday, two years after it closed.</p>
                <p>The bridge reopened on Monday, two years after it closed.</p>
@@ -68,8 +70,11 @@ val y = 2</pre>Loose trailing text in the div.</div>""",
     }
 
     @Test fun sentencesThatMentionTimesAreKept() {
-        val out = blocks("<p>The meeting starts at 10:30 am on Tuesday.</p><p>Sales rose 4% on 8 Dec 2026, the firm said.</p>")
-        assertEquals(2, out.size)
+        val out = blocks(
+            "<p>The meeting starts at 10:30 am on Tuesday.</p><p>Sales rose 4% on 8 Dec 2026, the firm said.</p>" +
+                "<p>The club posted a video of the goal, which has been watched two million times since Saturday evening.</p>",
+        )
+        assertEquals(3, out.size)
     }
 
     @Test fun bylines() {

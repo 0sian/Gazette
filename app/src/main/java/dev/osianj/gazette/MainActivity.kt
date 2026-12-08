@@ -97,10 +97,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun menuFor(nav: Navigator) = PaperMenuActions(
-        onRefresh = {
-            while (nav.canGoBack) nav.pop()
-            editionViewModel.refresh()
-        },
         onArchive = { nav.push(Route.Archive) },
         onSettings = { nav.push(Route.Settings) },
     )

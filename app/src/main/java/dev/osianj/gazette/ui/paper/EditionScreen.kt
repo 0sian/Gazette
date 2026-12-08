@@ -38,6 +38,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.DisposableEffect
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
@@ -55,7 +57,6 @@ import kotlinx.coroutines.delay
 
 /** Callbacks for the menu revealed by tapping the paper. */
 data class PaperMenuActions(
-    val onRefresh: () -> Unit,
     val onArchive: () -> Unit,
     val onSettings: () -> Unit,
 )
@@ -111,9 +112,12 @@ fun EditionScreen(
 @Composable
 private fun MenuOverlay(visible: Boolean, actions: PaperMenuActions, onDismiss: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
+    // With a screen reader there's no "tap the page to show the menu": keep the button there.
+    val pinned = rememberScreenReaderOn()
+    val visible = visible || pinned
     // Auto-hide, unless the menu itself is open.
-    LaunchedEffect(visible, expanded) {
-        if (visible && !expanded) {
+    LaunchedEffect(visible, expanded, pinned) {
+        if (visible && !expanded && !pinned) {
             delay(MENU_AUTO_HIDE_MS)
             onDismiss()
         }
@@ -150,7 +154,6 @@ private fun MenuOverlay(visible: Boolean, actions: PaperMenuActions, onDismiss: 
                             },
                         )
                     }
-                    item("Refresh today's edition", actions.onRefresh)()
                     item("Archive", actions.onArchive)()
                     item("Settings", actions.onSettings)()
                 }
@@ -222,6 +225,20 @@ fun PaperMessage(
         MenuOverlay(visible = menuVisible, actions = menu, onDismiss = { menuVisible = false })
         status?.let { StatusSlip(it, Modifier.align(Alignment.BottomCenter)) }
     }
+}
+
+/** True while TalkBack (or another touch-exploration screen reader) is on. */
+@Composable
+fun rememberScreenReaderOn(): Boolean {
+    val context = LocalContext.current
+    val manager = remember { context.getSystemService(AccessibilityManager::class.java) }
+    var on by remember { mutableStateOf(manager?.isTouchExplorationEnabled == true) }
+    DisposableEffect(manager) {
+        val listener = AccessibilityManager.TouchExplorationStateChangeListener { on = it }
+        manager?.addTouchExplorationStateChangeListener(listener)
+        onDispose { manager?.removeTouchExplorationStateChangeListener(listener) }
+    }
+    return on
 }
 
 /** True when the system's animator duration scale is zero ("Remove animations"). */

@@ -53,6 +53,8 @@ fun StorySlot(
     onOpen: (ArticleUi) -> Unit,
     modifier: Modifier = Modifier,
     wide: Boolean = false,
+    /** A large-print edition: full-width stories keep the whole row for their headline. */
+    largePrint: Boolean = false,
 ) {
     val clickable = modifier
         .clipToBounds()
@@ -60,7 +62,7 @@ fun StorySlot(
         .clickable(onClickLabel = "Read story", role = Role.Button) { onOpen(article) }
     when {
         slot.template.isLead -> LeadStory(slot, article, now, clickable)
-        slot.template.isSecondary && wide -> WideSecondaryStory(slot, article, now, clickable)
+        slot.template.isSecondary && wide -> WideSecondaryStory(slot, article, now, clickable, picture = !largePrint)
         slot.template.isSecondary -> SecondaryStory(slot, article, now, clickable)
         else -> BriefStory(article, clickable)
     }
@@ -77,7 +79,8 @@ private fun LeadStory(slot: Slot, article: ArticleUi, now: Long, modifier: Modif
             BasicText(
                 article.title,
                 style = type.leadHeadline.copy(color = colors.ink),
-                maxLines = 3,
+                // The picture below shrinks to make room before the headline is cut.
+                maxLines = 5,
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(8.dp))
@@ -128,17 +131,18 @@ private fun SecondaryStory(slot: Slot, article: ArticleUi, now: Long, modifier: 
 private const val SECONDARY_PICTURE_SHARE = 0.36f
 
 @Composable
-private fun WideSecondaryStory(slot: Slot, article: ArticleUi, now: Long, modifier: Modifier) {
+private fun WideSecondaryStory(slot: Slot, article: ArticleUi, now: Long, modifier: Modifier, picture: Boolean = true) {
     val type = Paper.type
     val colors = Paper.colors
     Row(modifier.fillMaxSize().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (slot.template == Template.SECONDARY_IMAGE) {
+        val showPicture = picture && slot.template == Template.SECONDARY_IMAGE
+        if (showPicture) {
             StoryImage(article.image, Modifier.weight(0.8f).fillMaxHeight())
         }
-        Column(Modifier.weight(1.2f).fillMaxHeight()) {
+        Column(Modifier.weight(if (showPicture) 1.2f else 1f).fillMaxHeight()) {
             Kicker(article, slot, now)
             Spacer(Modifier.height(3.dp))
-            BasicText(article.title, style = type.secondaryHeadline.copy(color = colors.ink), maxLines = 4, overflow = TextOverflow.Ellipsis)
+            BasicText(article.title, style = type.secondaryHeadline.copy(color = colors.ink), maxLines = 6, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.dp))
             FitText(article.summary, type.briefBody, colors.ink, Modifier.fillMaxWidth().weight(1f))
         }
@@ -169,7 +173,7 @@ private fun BriefStory(article: ArticleUi, modifier: Modifier) {
 /** Feed name and age, plus a "Breaking" flag where promoted. The feed name gives way first. */
 @Composable
 private fun Kicker(article: ArticleUi, slot: Slot, now: Long) {
-    val style = Paper.type.kicker.copy(color = Paper.colors.inkMuted)
+    val style = Paper.type.kicker.copy(color = Paper.colors.inkMuted).capScale(LocalDensity.current.fontScale)
     Row {
         if (slot.breaking) {
             BasicText("BREAKING  ·  ", style = style.copy(color = Paper.colors.accent), maxLines = 1)

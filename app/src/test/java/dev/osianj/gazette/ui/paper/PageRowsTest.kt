@@ -16,8 +16,8 @@ class PageRowsTest {
 
     private fun slots(vararg templates: Template) = templates.map { Slot(it, ++id, 1) }
 
-    private fun arrange(vararg templates: Template) =
-        PageRows.arrange(LaidOutPage(PageKind.SECTION, slots = slots(*templates), capacity = 16), layout)
+    private fun arrange(vararg templates: Template, singleColumn: Boolean = false) =
+        PageRows.arrange(LaidOutPage(PageKind.SECTION, slots = slots(*templates), capacity = 16), layout, singleColumn)
 
     private fun cost(t: Template) = when {
         t.isLead -> 7
@@ -40,16 +40,27 @@ class PageRowsTest {
         assertEquals(listOf(PageRow.WideSecondary::class, PageRow.WideBrief::class), rows.map { it::class })
     }
 
+    @Test fun largeTextGivesEveryStoryTheFullWidth() {
+        val rows = arrange(Template.LEAD_IMAGE, Template.SECONDARY_IMAGE, Template.SECONDARY_TEXT, Template.BRIEF, Template.BRIEF, singleColumn = true)
+        assertEquals(
+            listOf(PageRow.Lead::class, PageRow.WideSecondary::class, PageRow.WideSecondary::class, PageRow.WideBrief::class, PageRow.WideBrief::class),
+            rows.map { it::class },
+        )
+        assertEquals(7 + 2 + 2 + 1 + 1, rows.sumOf { it.units })
+    }
+
     @Test fun rowUnitsAlwaysEqualSlotUnits() {
         val all = listOf(Template.SECONDARY_IMAGE, Template.SECONDARY_TEXT, Template.BRIEF)
         val rnd = kotlin.random.Random(3)
         repeat(500) {
             val templates = listOf(Template.LEAD_IMAGE) + List(rnd.nextInt(0, 12)) { all.random(rnd) }
             val ordered = templates.sortedBy { if (it.isLead) 0 else if (it.isSecondary) 1 else 2 }
-            val rows = arrange(*ordered.toTypedArray())
-            assertEquals(ordered.sumOf(::cost), rows.sumOf { it.units })
-            assertEquals(ordered.size, rows.sumOf { it.slots.size })
-            assertTrue(rows.flatMap { it.slots }.map { it.articleId }.toSet().size == ordered.size)
+            for (single in listOf(false, true)) {
+                val rows = arrange(*ordered.toTypedArray(), singleColumn = single)
+                assertEquals(ordered.sumOf(::cost), rows.sumOf { it.units })
+                assertEquals(ordered.size, rows.sumOf { it.slots.size })
+                assertTrue(rows.flatMap { it.slots }.map { it.articleId }.toSet().size == ordered.size)
+            }
         }
     }
 }

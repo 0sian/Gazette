@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
@@ -83,7 +84,7 @@ private fun PageGrid(
     onOpen: (ArticleUi) -> Unit,
     modifier: Modifier,
 ) {
-    val rows = PageRows.arrange(page, edition.layout)
+    val rows = PageRows.arrange(page, edition.layout, singleColumn = PageRows.isLargePrint(edition.layout))
     val used = rows.sumOf { it.units }.coerceAtLeast(1)
     // A nearly full page stretches its rows to the bottom; a sparse one keeps natural sizes.
     val stretch = if (used >= page.capacity * 0.8f) page.capacity.toFloat() / used else 1f
@@ -109,10 +110,11 @@ private fun PageGrid(
 
 @Composable
 private fun PageRowView(row: PageRow, edition: EditionUi, now: Long, onOpen: (ArticleUi) -> Unit, modifier: Modifier) {
+    val largePrint = PageRows.isLargePrint(edition.layout)
     @Composable
     fun slot(s: dev.osianj.gazette.engine.Slot, m: Modifier, wide: Boolean = false) {
         val article = edition.articles[s.articleId] ?: return
-        StorySlot(s, article, now, onOpen, m, wide)
+        StorySlot(s, article, now, onOpen, m, wide, largePrint)
     }
     when (row) {
         is PageRow.Lead -> slot(row.slot, modifier)
@@ -150,9 +152,9 @@ private fun PageRowView(row: PageRow, edition: EditionUi, now: Long, onOpen: (Ar
 fun Masthead(edition: EditionUi, sectionName: String?, modifier: Modifier = Modifier) {
     val type = Paper.type
     val colors = Paper.colors
-    val date = edition.date.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.getDefault()))
     // The nameplate is artwork: it keeps its size whatever the font scale.
     val fontScale = LocalDensity.current.fontScale
+    val date = edition.date.format(DateTimeFormatter.ofPattern(if (fontScale > SHORT_DATE_SCALE) "EEE d MMM yyyy" else "EEEE d MMMM yyyy", Locale.getDefault()))
     val nameplate = type.masthead.copy(
         color = colors.ink,
         fontSize = type.masthead.fontSize / fontScale,
@@ -168,13 +170,15 @@ fun Masthead(edition: EditionUi, sectionName: String?, modifier: Modifier = Modi
         }
         Rule(0.75.dp)
         Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-            val small = type.dateline.copy(color = colors.ink)
+            val small = type.dateline.copy(color = colors.ink).capScale(fontScale)
             BasicText("No. ${edition.number}", style = small, modifier = Modifier.weight(1f))
-            BasicText(date.uppercase(Locale.getDefault()), style = small.copy(textAlign = TextAlign.Center), modifier = Modifier.weight(2.4f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // The short date leaves room for longer section names.
+            val shortDate = fontScale > SHORT_DATE_SCALE
+            BasicText(date.uppercase(Locale.getDefault()), style = small.copy(textAlign = TextAlign.Center), modifier = Modifier.weight(if (shortDate) 1.7f else 2.4f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             BasicText(
                 (sectionName ?: "").uppercase(Locale.getDefault()),
                 style = small.copy(textAlign = TextAlign.End),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(if (shortDate) 1.5f else 1f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -182,6 +186,19 @@ fun Masthead(edition: EditionUi, sectionName: String?, modifier: Modifier = Modi
         Rule(0.75.dp)
     }
 }
+
+/** Above this font scale the dateline and folio use short dates ("Tue 8 Dec 2026") so they fit. */
+private const val SHORT_DATE_SCALE = 1.15f
+
+/** Small labels (dateline, folio, source lines) grow with the system font only up to this. */
+private const val LABEL_MAX_SCALE = 1.3f
+
+/**
+ * Caps how far a small label grows with the system font size. Body text and headlines always
+ * follow the setting; these one-line labels would otherwise be cut to "BYT…".
+ */
+fun TextStyle.capScale(fontScale: Float, max: Float = LABEL_MAX_SCALE): TextStyle =
+    if (fontScale <= max) this else copy(fontSize = fontSize * (max / fontScale))
 
 @Composable
 private fun SectionHeader(page: LaidOutPage) {
@@ -202,11 +219,12 @@ private fun SectionHeader(page: LaidOutPage) {
 private fun Folio(pageNumber: Int, sectionName: String?, edition: EditionUi) {
     val type = Paper.type
     val colors = Paper.colors
-    val date = edition.date.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.getDefault()))
+    val short = LocalDensity.current.fontScale > SHORT_DATE_SCALE
+    val date = edition.date.format(DateTimeFormatter.ofPattern(if (short) "d MMM yyyy" else "d MMMM yyyy", Locale.getDefault()))
     Column(Modifier.fillMaxWidth().height(FolioHeight)) {
         Rule(0.75.dp)
         Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            val style = type.folio.copy(color = colors.inkMuted)
+            val style = type.folio.copy(color = colors.inkMuted).capScale(LocalDensity.current.fontScale)
             BasicText("$pageNumber", style = style.copy(color = colors.ink))
             BasicText(
                 "  ·  ${MASTHEAD_TITLE.uppercase(Locale.getDefault())}  ·  ${date.uppercase(Locale.getDefault())}",

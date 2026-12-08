@@ -150,24 +150,23 @@ class EditionBuilderTest {
         assertEquals(ImageFetcher.MAX_WIDTH, printed.single().imageWidth)
     }
 
-    @Test fun regeneratingTodayReplacesItAndItsPictures() = runBlocking {
+    @Test fun eachDayIsPrintedOnce() = runBlocking {
         subscribe()
         val first = builder.generate(now, config) as GenerateResult.Printed
-        val firstDir = File(files.root, EditionBuilder.editionDir(now.toEpochMilli()))
-        assertTrue(firstDir.exists())
+        val printed = db.editionDao().getArticles(first.editionId).map { it.title }.toSet()
 
-        now += hours(2)
+        // Later the same day, with news breaking: the paper is already out and stays as it was.
+        now += hours(6)
         items += Item("market", "Christmas market opens in the square", now - hours(1))
-        val second = builder.generate(now, config) as GenerateResult.Printed
-        assertTrue(second.replacedToday)
-        assertNull(db.editionDao().get(first.editionId))
-        val edition = db.editionDao().get(second.editionId)!!
-        assertEquals(1, edition.number)
-        assertEquals((day1 - hours(24)).toEpochMilli(), edition.windowStart)
-        assertEquals(config.defaultFeedCap, edition.storyCount)
-        assertTrue(db.editionDao().getArticles(edition.id).any { it.title == "Christmas market opens in the square" })
-        assertFalse(firstDir.exists())
-        assertTrue(File(files.root, EditionBuilder.editionDir(now.toEpochMilli())).exists())
+        requested.clear()
+        assertEquals(GenerateResult.AlreadyPrinted(first.editionId), builder.generate(now, config))
+        assertTrue("no fetching for a paper that's out", requested.isEmpty())
+        assertEquals(printed, db.editionDao().getArticles(first.editionId).map { it.title }.toSet())
+
+        // The new story waits for tomorrow's paper.
+        now = day1 + hours(24)
+        val next = builder.generate(now, config) as GenerateResult.Printed
+        assertTrue(db.editionDao().getArticles(next.editionId).any { it.title == "Christmas market opens in the square" })
     }
 
     @Test fun keepsSevenDaysOfEditions() = runBlocking {

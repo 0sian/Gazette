@@ -63,7 +63,7 @@ object SampleEdition {
         Story(9, 8.5, "How to read your energy bill", "Standing charges, unit rates and what you can actually change.", image = false),
     )
 
-    fun build(pageUnits: Int = 17): EditionUi {
+    fun build(pageUnits: Int = 17, config: LayoutConfig = LayoutConfig(pageUnits = pageUnits)): EditionUi {
         val articles = stories.mapIndexed { i, s ->
             EngineArticle(
                 id = i + 1L,
@@ -84,7 +84,7 @@ object SampleEdition {
             now = NOW,
             windowStart = NOW - 24 * HOUR,
         )
-        val layout = LayoutEngine(LayoutConfig(pageUnits = pageUnits)).layout(input)
+        val layout = LayoutEngine(config).layout(input)
         val ui = articles.associate { a ->
             a.id to ArticleUi(
                 id = a.id,

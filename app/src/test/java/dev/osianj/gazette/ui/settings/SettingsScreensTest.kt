@@ -120,4 +120,17 @@ class SettingsScreensTest {
         compose.onNodeWithText("Breaking stories").performClick()
         awaitDb { !app.container.database.pageDao().get(techId)!!.breakingEnabled }
     }
+
+    /** TalkBack lands on the merged node: it must carry both the label and the tap action. */
+    @Test fun addFeedButtonIsLabelledForScreenReaders() {
+        show { PageScreen(vm, techId, {}) }
+        waitForText("Add feed")
+        compose.onNode(hasText("Add feed") and androidx.compose.ui.test.hasClickAction()).assertExists()
+    }
+
+    @Test fun newPageButtonIsLabelledForScreenReaders() {
+        show { PagesScreen(vm, {}, {}) }
+        waitForText("New page")
+        compose.onNode(hasText("New page") and androidx.compose.ui.test.hasClickAction()).assertExists()
+    }
 }

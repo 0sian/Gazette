@@ -32,6 +32,6 @@ class AppContainer(context: Context) {
     val editionScheduler = EditionScheduler(context)
     val networkStatus = NetworkStatus(context)
     val reader = ReaderRepository(database, ReaderExtractor(httpClient), context.filesDir, networkStatus::isUnmetered)
-    /** For work that should outlive a screen, such as fetching clean copies after a refresh. */
+    /** For work that should outlive a screen, such as fetching clean copies after an edition is set. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 }
