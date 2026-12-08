@@ -30,8 +30,12 @@ class EditionViewModel(app: Application) : AndroidViewModel(app) {
 
     private var loaded = false
 
-    fun start() {
-        if (loaded) return
+    /** Reloads when the paper comes back into view, e.g. after changing feeds in Settings. */
+    fun onShown() {
+        if (!loaded) start() else viewModelScope.launch { load() }
+    }
+
+    private fun start() {
         loaded = true
         viewModelScope.launch {
             load()

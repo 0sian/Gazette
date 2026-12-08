@@ -33,6 +33,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true
@@ -73,6 +74,7 @@ dependencies {
     implementation(libs.rssparser)
     implementation(libs.jsoup)
     implementation(libs.coil.compose)
+    implementation(libs.reorderable)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.work.runtime.ktx)
