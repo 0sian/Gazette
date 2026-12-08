@@ -15,7 +15,7 @@ Thanks for your interest! Bug reports, feed compatibility fixes and design ideas
 ./gradlew assembleDebug   # must build
 ```
 
-Builds need JDK 21 and Android SDK platform 35.
+Builds need JDK 21 and Android SDK platform 37.
 
 ### Ground rules
 
