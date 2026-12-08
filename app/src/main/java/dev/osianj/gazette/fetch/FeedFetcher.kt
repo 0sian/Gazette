@@ -35,6 +35,8 @@ class FeedFetcher(private val client: OkHttpClient) {
             Request.Builder()
                 .url(url)
                 .header("User-Agent", USER_AGENT)
+                // Lets CORS proxies (e.g. a self-hosted cors-anywhere) serve Gazette as they would a browser.
+                .header("X-Requested-With", "Gazette")
                 .header("Accept", ACCEPT)
                 .apply {
                     etag?.let { header("If-None-Match", it) }

@@ -108,6 +108,8 @@ fun TextEntryDialog(
     url: Boolean = false,
     busy: String? = null,
     supporting: String? = null,
+    /** Shown under the field, in place of [supporting], after a failed attempt. */
+    error: String? = null,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -126,6 +128,7 @@ fun TextEntryDialog(
                     label = { Text(label) },
                     singleLine = true,
                     enabled = busy == null,
+                    isError = error != null && busy == null,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = if (url) KeyboardType.Uri else KeyboardType.Text,
                         imeAction = ImeAction.Done,
@@ -139,6 +142,8 @@ fun TextEntryDialog(
                         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                         Text(busy, style = MaterialTheme.typography.bodyMedium)
                     }
+                } else if (error != null) {
+                    Text(error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 10.dp))
                 } else if (supporting != null) {
                     Text(supporting, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
                 }

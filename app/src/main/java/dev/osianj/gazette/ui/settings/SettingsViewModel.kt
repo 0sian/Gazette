@@ -77,7 +77,8 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
 
     // region Feeds
 
-    fun addFeed(input: String, pageId: Long, onAdded: () -> Unit) = viewModelScope.launch {
+    /** [onFailed] gets the reason; by default it's shown as a snackbar. */
+    fun addFeed(input: String, pageId: Long, onFailed: (String) -> Unit = ::say, onAdded: () -> Unit) = viewModelScope.launch {
         _busy.value = "Finding the feed…"
         try {
             when (val result = repo.addFeed(input, pageId)) {
@@ -85,8 +86,8 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
                     say("Added ${result.feed.title}")
                     onAdded()
                 }
-                is AddFeedResult.AlreadySubscribed -> say("You already follow ${result.feed.title.ifBlank { result.feed.url }}")
-                is AddFeedResult.Failed -> say(result.message)
+                is AddFeedResult.AlreadySubscribed -> onFailed("You already follow ${result.feed.title.ifBlank { result.feed.url }}")
+                is AddFeedResult.Failed -> onFailed(result.message)
             }
         } finally {
             _busy.value = null

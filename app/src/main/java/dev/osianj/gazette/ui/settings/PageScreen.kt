@@ -66,6 +66,7 @@ fun PageScreen(vm: SettingsViewModel, pageId: Long, onBack: () -> Unit) {
     CollectMessages(vm.messages, snackbar)
 
     var adding by remember { mutableStateOf(false) }
+    var addError by remember { mutableStateOf<String?>(null) }
     var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Long?>(null) }
@@ -188,8 +189,15 @@ fun PageScreen(vm: SettingsViewModel, pageId: Long, onBack: () -> Unit) {
             url = true,
             busy = busy,
             supporting = "A site's home page works too: Gazette will find its feed.",
-            onConfirm = { url -> vm.addFeed(url, pageId) { adding = false } },
-            onDismiss = { adding = false },
+            error = addError,
+            onConfirm = { url ->
+                addError = null
+                vm.addFeed(url, pageId, onFailed = { addError = it }) { adding = false }
+            },
+            onDismiss = {
+                adding = false
+                addError = null
+            },
         )
     }
     if (renaming) {

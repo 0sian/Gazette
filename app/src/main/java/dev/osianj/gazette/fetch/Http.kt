@@ -18,6 +18,8 @@ internal fun Call.Factory.download(url: String, accept: String, maxBytes: Long, 
         val request = Request.Builder()
             .url(url)
             .header("User-Agent", FeedFetcher.USER_AGENT)
+            // Lets CORS proxies (e.g. a self-hosted cors-anywhere) serve Gazette as they would a browser.
+            .header("X-Requested-With", "Gazette")
             .header("Accept", accept)
             .build()
         newCall(request).execute().use { response ->
