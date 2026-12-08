@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -151,11 +152,12 @@ private fun PageRowView(row: PageRow, edition: EditionUi, now: Long, onOpen: (Ar
 
 @Composable
 fun Masthead(edition: EditionUi, sectionName: String?, modifier: Modifier = Modifier) {
+    val locale = LocalLocale.current.platformLocale
     val type = Paper.type
     val colors = Paper.colors
     // The nameplate is artwork: it keeps its size whatever the font scale.
     val fontScale = LocalDensity.current.fontScale
-    val date = edition.date.format(DateTimeFormatter.ofPattern(if (fontScale > SHORT_DATE_SCALE) "EEE d MMM yyyy" else "EEEE d MMMM yyyy", Locale.getDefault()))
+    val date = edition.date.format(DateTimeFormatter.ofPattern(if (fontScale > SHORT_DATE_SCALE) "EEE d MMM yyyy" else "EEEE d MMMM yyyy", locale))
     val nameplate = type.masthead.copy(
         color = colors.ink,
         fontSize = type.masthead.fontSize / fontScale,
@@ -175,9 +177,9 @@ fun Masthead(edition: EditionUi, sectionName: String?, modifier: Modifier = Modi
             BasicText("No. ${edition.number}", style = small, modifier = Modifier.weight(1f))
             // The short date leaves room for longer section names.
             val shortDate = fontScale > SHORT_DATE_SCALE
-            BasicText(date.uppercase(Locale.getDefault()), style = small.copy(textAlign = TextAlign.Center), modifier = Modifier.weight(if (shortDate) 1.7f else 2.4f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(date.uppercase(locale), style = small.copy(textAlign = TextAlign.Center), modifier = Modifier.weight(if (shortDate) 1.7f else 2.4f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             BasicText(
-                (sectionName ?: "").uppercase(Locale.getDefault()),
+                (sectionName ?: "").uppercase(locale),
                 style = small.copy(textAlign = TextAlign.End),
                 modifier = Modifier.weight(if (shortDate) 1.5f else 1f),
                 maxLines = 1,
@@ -203,9 +205,10 @@ fun TextStyle.capScale(fontScale: Float, max: Float = LABEL_MAX_SCALE): TextStyl
 
 @Composable
 private fun SectionHeader(page: LaidOutPage) {
+    val locale = LocalLocale.current.platformLocale
     val type = Paper.type
     val colors = Paper.colors
-    val name = (page.sectionName ?: "").uppercase(Locale.getDefault())
+    val name = (page.sectionName ?: "").uppercase(locale)
     Column(Modifier.fillMaxWidth().height(HeaderHeight), verticalArrangement = Arrangement.Bottom) {
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(bottom = 4.dp)) {
             BasicText(name, style = type.sectionLabel.copy(color = colors.ink), modifier = Modifier.semantics { heading() })
@@ -218,23 +221,24 @@ private fun SectionHeader(page: LaidOutPage) {
 
 @Composable
 private fun Folio(pageNumber: Int, sectionName: String?, edition: EditionUi) {
+    val locale = LocalLocale.current.platformLocale
     val type = Paper.type
     val colors = Paper.colors
     val short = LocalDensity.current.fontScale > SHORT_DATE_SCALE
-    val date = edition.date.format(DateTimeFormatter.ofPattern(if (short) "d MMM yyyy" else "d MMMM yyyy", Locale.getDefault()))
+    val date = edition.date.format(DateTimeFormatter.ofPattern(if (short) "d MMM yyyy" else "d MMMM yyyy", locale))
     Column(Modifier.fillMaxWidth().height(FolioHeight)) {
         Rule(0.75.dp)
         Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
             val style = type.folio.copy(color = colors.inkMuted).capScale(LocalDensity.current.fontScale)
             BasicText("$pageNumber", style = style.copy(color = colors.ink))
             BasicText(
-                "  ·  ${MASTHEAD_TITLE.uppercase(Locale.getDefault())}  ·  ${date.uppercase(Locale.getDefault())}",
+                "  ·  ${MASTHEAD_TITLE.uppercase(locale)}  ·  ${date.uppercase(locale)}",
                 style = style,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            sectionName?.let { BasicText(it.uppercase(Locale.getDefault()), style = style, maxLines = 1) }
+            sectionName?.let { BasicText(it.uppercase(locale), style = style, maxLines = 1) }
         }
     }
 }

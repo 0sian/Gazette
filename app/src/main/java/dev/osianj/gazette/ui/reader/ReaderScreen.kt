@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -125,10 +126,11 @@ fun ReaderScreen(
 
 @Composable
 private fun StoryHeader(story: ReaderStory) {
+    val locale = LocalLocale.current.platformLocale
     val type = Paper.type
     val colors = Paper.colors
     BasicText(
-        "${story.feedTitle.uppercase(Locale.getDefault())}  ·  ${printedAt(story.publishedAt)}",
+        "${story.feedTitle.uppercase(locale)}  ·  ${printedAt(story.publishedAt, locale)}",
         style = type.kicker.copy(color = colors.accent),
     )
     Spacer(Modifier.height(10.dp))
@@ -253,6 +255,6 @@ private fun Note(text: String) {
     BasicText(text, style = Paper.type.body.copy(color = Paper.colors.inkMuted, fontStyle = FontStyle.Italic, fontSize = 17.sp))
 }
 
-private fun printedAt(millis: Long): String =
+private fun printedAt(millis: Long, locale: Locale): String =
     Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault())
-        .format(DateTimeFormatter.ofPattern("EEE d MMM, HH:mm", Locale.getDefault()))
+        .format(DateTimeFormatter.ofPattern("EEE d MMM, HH:mm", locale))

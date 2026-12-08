@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import kotlin.math.ceil
 import androidx.compose.runtime.remember
 import androidx.compose.ui.text.TextStyle
@@ -37,7 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import dev.osianj.gazette.engine.Slot
 import dev.osianj.gazette.engine.Template
 import dev.osianj.gazette.ui.theme.Paper
@@ -151,13 +152,14 @@ private fun WideSecondaryStory(slot: Slot, article: ArticleUi, now: Long, modifi
 
 @Composable
 private fun BriefStory(article: ArticleUi, modifier: Modifier) {
+    val locale = LocalLocale.current.platformLocale
     val type = Paper.type
     val colors = Paper.colors
     Column(modifier.fillMaxSize().padding(vertical = 6.dp)) {
         BasicText(
             buildAnnotatedString {
                 withStyle(SpanStyle(color = colors.inkMuted, fontSize = 10.sp, letterSpacing = 0.08.sp)) {
-                    append(article.feedTitle.uppercase(Locale.getDefault()))
+                    append(article.feedTitle.uppercase(locale))
                     append("  ")
                 }
                 append(article.title)
@@ -173,19 +175,20 @@ private fun BriefStory(article: ArticleUi, modifier: Modifier) {
 /** Feed name and age, plus a "Breaking" flag where promoted. The feed name gives way first. */
 @Composable
 private fun Kicker(article: ArticleUi, slot: Slot, now: Long) {
+    val locale = LocalLocale.current.platformLocale
     val style = Paper.type.kicker.copy(color = Paper.colors.inkMuted).capScale(LocalDensity.current.fontScale)
     Row {
         if (slot.breaking) {
             BasicText("BREAKING  ·  ", style = style.copy(color = Paper.colors.accent), maxLines = 1)
         }
         BasicText(
-            article.feedTitle.uppercase(Locale.getDefault()),
+            article.feedTitle.uppercase(locale),
             style = style,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),
         )
-        BasicText("  ·  " + ago(article.publishedAt, now).uppercase(Locale.getDefault()), style = style, maxLines = 1)
+        BasicText("  ·  " + ago(article.publishedAt, now).uppercase(locale), style = style, maxLines = 1)
     }
 }
 

@@ -89,7 +89,10 @@ class EditionViewModel(app: Application) : AndroidViewModel(app) {
                     flash("Nothing new since the last edition")
                 }
                 is GenerateResult.AlreadyPrinted -> Unit
-                is GenerateResult.Printed -> container.appScope.launch { runCatching { container.reader.prefetch(result.editionId) } }
+                is GenerateResult.Printed -> container.appScope.launch {
+                    // Best effort: a story without a clean copy is fetched when it's opened instead.
+                    val _ = runCatching { container.reader.prefetch(result.editionId) }
+                }
                 GenerateResult.NoFeeds -> Unit
             }
         } catch (e: Exception) {

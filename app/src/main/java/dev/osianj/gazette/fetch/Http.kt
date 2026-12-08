@@ -24,7 +24,7 @@ internal fun Call.Factory.download(url: String, accept: String, maxBytes: Long, 
             .build()
         newCall(request).execute().use { response ->
             if (!response.isSuccessful) return@use null
-            val body = response.body ?: return@use null
+            val body = response.body
             if (!truncate && body.contentLength() > maxBytes) return@use null
             val source = body.source()
             val tooBig = source.request(maxBytes + 1)

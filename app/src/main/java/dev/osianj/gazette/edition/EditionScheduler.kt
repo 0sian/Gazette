@@ -50,7 +50,10 @@ class EditionWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         return try {
             val result = app.container.editionBuilder.generate(Instant.now(), config)
             // Clean copies for the reader, so the morning paper reads offline (Wi-Fi only).
-            if (result is GenerateResult.Printed) runCatching { app.container.reader.prefetch(result.editionId) }
+            // Best effort: a story without a clean copy is fetched when it's opened instead.
+            if (result is GenerateResult.Printed) {
+                val _ = runCatching { app.container.reader.prefetch(result.editionId) }
+            }
             Result.success()
         } catch (e: Exception) {
             if (runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.failure()

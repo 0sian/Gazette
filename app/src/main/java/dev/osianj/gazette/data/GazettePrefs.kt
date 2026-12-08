@@ -1,6 +1,7 @@
 package dev.osianj.gazette.data
 
 import android.content.Context
+import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,12 +23,12 @@ class GazettePrefs(context: Context) {
     val appearance: StateFlow<Appearance> = _appearance.asStateFlow()
 
     fun setEditionTime(time: LocalTime) {
-        prefs.edit().putInt(KEY_EDITION_MINUTES, time.hour * 60 + time.minute).apply()
+        prefs.edit { putInt(KEY_EDITION_MINUTES, time.hour * 60 + time.minute) }
         _editionTime.value = time
     }
 
     fun setAppearance(appearance: Appearance) {
-        prefs.edit().putString(KEY_APPEARANCE, appearance.name).apply()
+        prefs.edit { putString(KEY_APPEARANCE, appearance.name) }
         _appearance.value = appearance
     }
 

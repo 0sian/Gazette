@@ -2,6 +2,7 @@ package dev.osianj.gazette.fetch
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.core.graphics.scale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Call
@@ -91,7 +92,7 @@ class ImageFetcher(private val client: Call.Factory) {
     private fun save(image: Decoded, target: File): SavedImage? = runCatching {
         var bitmap = image.bitmap
         if (bitmap.width > MAX_WIDTH) {
-            val scaled = Bitmap.createScaledBitmap(bitmap, MAX_WIDTH, (bitmap.height.toLong() * MAX_WIDTH / bitmap.width).toInt().coerceAtLeast(1), true)
+            val scaled = bitmap.scale(MAX_WIDTH, (bitmap.height.toLong() * MAX_WIDTH / bitmap.width).toInt().coerceAtLeast(1))
             if (scaled !== bitmap) bitmap.recycle()
             bitmap = scaled
         }

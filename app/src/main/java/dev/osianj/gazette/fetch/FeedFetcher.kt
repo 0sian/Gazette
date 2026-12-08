@@ -60,7 +60,7 @@ class FeedFetcher(private val client: OkHttpClient) {
         if (!response.isSuccessful) {
             return FetchResult.Failure("HTTP ${response.code}", response.code)
         }
-        val body = response.body ?: return FetchResult.Failure("Empty response")
+        val body = response.body
         val source = body.source()
         // Read at most MAX_BYTES + 1 so oversized documents are detected without buffering them.
         source.request(MAX_BYTES + 1)

@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -30,6 +31,7 @@ import java.util.Locale
 /** The last seven editions, newest first. Each opens from its offline snapshot. */
 @Composable
 fun ArchiveScreen(vm: SettingsViewModel, onBack: () -> Unit, onOpen: (EditionEntity) -> Unit) {
+    val locale = LocalLocale.current.platformLocale
     val editions by vm.editions.collectAsStateWithLifecycle()
     Scaffold(topBar = { SettingsTopBar("Archive", onBack) }) { padding ->
         val list = editions ?: return@Scaffold
@@ -48,7 +50,7 @@ fun ArchiveScreen(vm: SettingsViewModel, onBack: () -> Unit, onOpen: (EditionEnt
             items(list, key = { it.id }) { edition ->
                 Column {
                     SettingRow(
-                        title = archiveTitle(edition),
+                        title = archiveTitle(edition, locale),
                         subtitle = "No. ${edition.number} · ${edition.storyCount} stories · set at " +
                             Instant.ofEpochMilli(edition.generatedAt).atZone(ZoneId.systemDefault())
                                 .format(DateTimeFormatter.ofPattern("HH:mm")),
@@ -61,10 +63,10 @@ fun ArchiveScreen(vm: SettingsViewModel, onBack: () -> Unit, onOpen: (EditionEnt
     }
 }
 
-private fun archiveTitle(edition: EditionEntity): String {
+private fun archiveTitle(edition: EditionEntity, locale: Locale): String {
     val date = LocalDate.parse(edition.date)
     val today = LocalDate.now()
-    val formatted = date.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.getDefault()))
+    val formatted = date.format(DateTimeFormatter.ofPattern("EEEE d MMMM", locale))
     return when (date) {
         today -> "Today · $formatted"
         today.minusDays(1) -> "Yesterday · $formatted"
