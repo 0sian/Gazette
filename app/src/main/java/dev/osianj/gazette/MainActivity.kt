@@ -1,5 +1,6 @@
 package dev.osianj.gazette
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -109,6 +110,8 @@ class MainActivity : ComponentActivity() {
         runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
     }
 
+    // Lint misreads these produceState lambdas under Kotlin 2 (each one assigns value).
+    @SuppressLint("ProduceStateDoesNotAssignValue")
     @Composable
     private fun Reader(route: Route.Reader, nav: Navigator) {
         val reader = (application as GazetteApp).container.reader
@@ -127,6 +130,8 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    // Lint misreads these produceState lambdas under Kotlin 2 (each one assigns value).
+    @SuppressLint("ProduceStateDoesNotAssignValue")
     @Composable
     private fun ArchivedPaper(editionId: Long, nav: Navigator) {
         val store = (application as GazetteApp).container.editionStore
