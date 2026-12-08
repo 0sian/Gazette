@@ -14,10 +14,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/**
- * Pages mid-fold. A class of its own: Robolectric caches variable-font weights for the whole
- * JVM, so drawing through a graphics layer first would change how other screenshots render.
- */
+/** Pages mid-fold. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")

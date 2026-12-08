@@ -52,14 +52,11 @@ android {
         buildConfig = true
     }
     // Exported Room schemas, for the migration tests (Robolectric reads the variant's assets).
-    sourceSets.getByName("debug").assets.srcDir("$projectDir/schemas")
+    sourceSets.getByName("debug").assets.directories.add("$projectDir/schemas")
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
-        // A fresh JVM per test class: Robolectric caches variable-font weights process-wide,
-        // so one screenshot class could otherwise change how the next one renders.
         unitTests.all {
-            it.forkEvery = 1
             it.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
         }
     }
