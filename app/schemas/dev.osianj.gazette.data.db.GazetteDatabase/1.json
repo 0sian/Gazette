@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "0fa3aa05b14921ad199b022cfc06313e",
+    "identityHash": "f7eb0845bb9a59ddaf21e5c324e49819",
     "entities": [
       {
         "tableName": "pages",
@@ -300,7 +300,7 @@
       },
       {
         "tableName": "editions",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `date` TEXT NOT NULL, `status` TEXT NOT NULL, `generatedAt` INTEGER NOT NULL, `windowStart` INTEGER NOT NULL, `windowEnd` INTEGER NOT NULL, `layoutJson` TEXT)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `date` TEXT NOT NULL, `status` TEXT NOT NULL, `generatedAt` INTEGER NOT NULL, `windowStart` INTEGER NOT NULL, `windowEnd` INTEGER NOT NULL, `layoutJson` TEXT, `number` INTEGER NOT NULL, `storyCount` INTEGER NOT NULL)",
         "fields": [
           {
             "fieldPath": "id",
@@ -343,6 +343,18 @@
             "columnName": "layoutJson",
             "affinity": "TEXT",
             "notNull": false
+          },
+          {
+            "fieldPath": "number",
+            "columnName": "number",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "storyCount",
+            "columnName": "storyCount",
+            "affinity": "INTEGER",
+            "notNull": true
           }
         ],
         "primaryKey": {
@@ -366,7 +378,7 @@
       },
       {
         "tableName": "edition_articles",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`editionId` INTEGER NOT NULL, `articleId` INTEGER NOT NULL, `feedId` INTEGER NOT NULL, `feedTitle` TEXT NOT NULL, `title` TEXT NOT NULL, `summary` TEXT NOT NULL, `url` TEXT NOT NULL, `author` TEXT, `publishedAt` INTEGER NOT NULL, `imagePath` TEXT, `imageWidth` INTEGER, `imageHeight` INTEGER, `readerHtml` TEXT, `readerStatus` TEXT NOT NULL, PRIMARY KEY(`editionId`, `articleId`), FOREIGN KEY(`editionId`) REFERENCES `editions`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`editionId` INTEGER NOT NULL, `articleId` INTEGER NOT NULL, `feedId` INTEGER NOT NULL, `feedTitle` TEXT NOT NULL, `title` TEXT NOT NULL, `summary` TEXT NOT NULL, `url` TEXT NOT NULL, `canonicalUrl` TEXT NOT NULL, `author` TEXT, `publishedAt` INTEGER NOT NULL, `imagePath` TEXT, `imageWidth` INTEGER, `imageHeight` INTEGER, `readerHtml` TEXT, `readerStatus` TEXT NOT NULL, PRIMARY KEY(`editionId`, `articleId`), FOREIGN KEY(`editionId`) REFERENCES `editions`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "editionId",
@@ -407,6 +419,12 @@
           {
             "fieldPath": "url",
             "columnName": "url",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "canonicalUrl",
+            "columnName": "canonicalUrl",
             "affinity": "TEXT",
             "notNull": true
           },
@@ -489,7 +507,7 @@
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '0fa3aa05b14921ad199b022cfc06313e')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'f7eb0845bb9a59ddaf21e5c324e49819')"
     ]
   }
 }

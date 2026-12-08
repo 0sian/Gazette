@@ -12,8 +12,9 @@ today's news. No infinite scroll, no algorithm, no account.
   <img src="app/src/test/screenshots/04_end.png" width="260" alt="The back page">
 </p>
 
-> **Status:** early development. Feed fetching, the layout engine and the paper itself work;
-> settings, overnight generation and the reader are in progress. See
+> **Status:** early development. Feeds, pages and ranking, the layout engine, the paper,
+> overnight generation and the offline archive work; the article reader and final polish
+> are in progress. See
 > [the milestone plan](docs/ARCHITECTURE.md#milestones). (The screenshots use a fictional
 > sample edition.)
 

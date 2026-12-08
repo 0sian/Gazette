@@ -49,8 +49,9 @@ fun ArchiveScreen(vm: SettingsViewModel, onBack: () -> Unit, onOpen: (EditionEnt
                 Column {
                     SettingRow(
                         title = archiveTitle(edition),
-                        subtitle = "Set at " + Instant.ofEpochMilli(edition.generatedAt).atZone(ZoneId.systemDefault())
-                            .format(DateTimeFormatter.ofPattern("HH:mm")),
+                        subtitle = "No. ${edition.number} · ${edition.storyCount} stories · set at " +
+                            Instant.ofEpochMilli(edition.generatedAt).atZone(ZoneId.systemDefault())
+                                .format(DateTimeFormatter.ofPattern("HH:mm")),
                         onClick = { onOpen(edition) },
                     )
                     ThinDivider()

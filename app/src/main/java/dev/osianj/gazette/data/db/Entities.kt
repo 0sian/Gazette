@@ -103,6 +103,9 @@ data class EditionEntity(
     val windowStart: Long,
     val windowEnd: Long,
     val layoutJson: String? = null,
+    /** Running edition number printed in the masthead. */
+    val number: Int = 1,
+    val storyCount: Int = 0,
 )
 
 enum class ReaderStatus { PENDING, EXTRACTED, FAILED, SKIPPED }
@@ -130,6 +133,8 @@ data class EditionArticleEntity(
     val title: String,
     val summary: String,
     val url: String,
+    /** So another feed's copy of an already-printed story stays out of later editions. */
+    val canonicalUrl: String,
     val author: String? = null,
     val publishedAt: Long,
     val imagePath: String? = null,

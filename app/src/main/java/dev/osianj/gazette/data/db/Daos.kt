@@ -107,6 +107,9 @@ interface EditionDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(edition: EditionEntity): Long
 
+    @Query("SELECT * FROM editions WHERE id = :id")
+    suspend fun get(id: Long): EditionEntity?
+
     @Query("SELECT * FROM editions WHERE date = :date")
     suspend fun getByDate(date: String): EditionEntity?
 
@@ -114,7 +117,19 @@ interface EditionDao {
     fun observeReady(): Flow<List<EditionEntity>>
 
     @Query("SELECT * FROM editions WHERE status = 'READY' ORDER BY date DESC LIMIT 1")
+    fun observeLatestReady(): Flow<EditionEntity?>
+
+    @Query("SELECT * FROM editions WHERE status = 'READY' ORDER BY date DESC LIMIT 1")
     suspend fun latestReady(): EditionEntity?
+
+    @Query("SELECT * FROM editions WHERE status = 'READY' AND date < :date ORDER BY date DESC LIMIT 1")
+    suspend fun latestReadyBefore(date: String): EditionEntity?
+
+    @Query("SELECT generatedAt FROM editions")
+    suspend fun allGeneratedAt(): List<Long>
+
+    @Query("SELECT COALESCE(MAX(number), 0) FROM editions")
+    suspend fun maxNumber(): Int
 
     @Query("SELECT * FROM editions WHERE date < :date")
     suspend fun getOlderThan(date: String): List<EditionEntity>
@@ -128,7 +143,16 @@ interface EditionDao {
     @Query("SELECT * FROM edition_articles WHERE editionId = :editionId")
     suspend fun getArticles(editionId: Long): List<EditionArticleEntity>
 
-    /** Ids of every article already printed in a stored edition, for the no-repeat rule. */
-    @Query("SELECT DISTINCT articleId FROM edition_articles")
-    suspend fun printedArticleIds(): List<Long>
+    @Query("SELECT * FROM edition_articles WHERE editionId = :editionId AND articleId = :articleId")
+    suspend fun getArticle(editionId: Long, articleId: Long): EditionArticleEntity?
+
+    @Query("UPDATE edition_articles SET readerHtml = :html, readerStatus = :status WHERE editionId = :editionId AND articleId = :articleId")
+    suspend fun setReader(editionId: Long, articleId: Long, html: String?, status: ReaderStatus)
+
+    /** Ids of every article printed in an edition other than [exceptDate]'s, for the no-repeat rule. */
+    @Query("SELECT DISTINCT ea.articleId FROM edition_articles ea JOIN editions e ON e.id = ea.editionId WHERE e.date != :exceptDate")
+    suspend fun printedArticleIds(exceptDate: String): List<Long>
+
+    @Query("SELECT DISTINCT ea.canonicalUrl FROM edition_articles ea JOIN editions e ON e.id = ea.editionId WHERE e.date != :exceptDate")
+    suspend fun printedCanonicalUrls(exceptDate: String): List<String>
 }

@@ -5,11 +5,20 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.osianj.gazette.GazetteApp
 import dev.osianj.gazette.ui.paper.EditionUi
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Instant
+import java.time.LocalDate
 
 sealed interface EditionState {
     data object Loading : EditionState
@@ -18,52 +27,75 @@ sealed interface EditionState {
     data class Ready(val edition: EditionUi) : EditionState
 }
 
+/** The paper on screen: always the latest stored edition, built on the spot if today's is missing. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class EditionViewModel(app: Application) : AndroidViewModel(app) {
     private val container = (app as GazetteApp).container
-    private val source = LiveEditionSource(container.database)
+    private val db = container.database
 
-    private val _state = MutableStateFlow<EditionState>(EditionState.Loading)
-    val state: StateFlow<EditionState> = _state.asStateFlow()
-
+    private val generating = MutableStateFlow(false)
     private val _status = MutableStateFlow<String?>(null)
     val status: StateFlow<String?> = _status.asStateFlow()
 
-    private var loaded = false
+    val state: StateFlow<EditionState> = combine(
+        db.editionDao().observeLatestReady().mapLatest { it?.let { e -> container.editionStore.load(e) } },
+        db.feedDao().observeAll().map { it.isNotEmpty() }.distinctUntilChanged(),
+        generating,
+    ) { edition, hasFeeds, busy ->
+        when {
+            edition != null && !edition.layout.isEmpty -> EditionState.Ready(edition)
+            !hasFeeds -> EditionState.NoFeeds
+            busy -> EditionState.Loading
+            else -> EditionState.NothingNew
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, EditionState.Loading)
 
-    /** Reloads when the paper comes back into view, e.g. after changing feeds in Settings. */
+    /**
+     * Called whenever the paper comes into view. If there's no edition for today yet (first run,
+     * feeds just added, or the overnight job couldn't run), set one now.
+     */
     fun onShown() {
-        if (!loaded) start() else viewModelScope.launch { load() }
-    }
-
-    private fun start() {
-        loaded = true
+        if (generating.value) return
         viewModelScope.launch {
-            load()
-            // Nothing stored yet (first run, or feeds just imported): fetch once.
-            if (_state.value == EditionState.NothingNew) refresh()
+            val today = LocalDate.now().toString()
+            val hasToday = db.editionDao().getByDate(today) != null
+            val hasFeeds = db.feedDao().getEnabled().isNotEmpty()
+            if (!hasToday && hasFeeds) generate()
         }
     }
 
     fun refresh() {
-        if (_status.value != null) return
-        viewModelScope.launch {
-            _status.value = "Setting today's edition…"
-            try {
-                container.feedRepository.refreshAll()
-                load()
-            } finally {
-                _status.value = null
+        if (!generating.value) viewModelScope.launch { generate() }
+    }
+
+    private suspend fun generate() {
+        if (generating.value) return
+        generating.value = true
+        try {
+            val config = PageCapacity.layoutConfig(getApplication<Application>().resources.configuration)
+            val result = container.editionBuilder.generate(Instant.now(), config) { _status.value = it }
+            _status.value = null
+            when (result) {
+                GenerateResult.NothingNew -> flash("Nothing new since the last edition")
+                GenerateResult.NoFeeds, is GenerateResult.Printed -> Unit
             }
+        } catch (e: Exception) {
+            flash("Couldn't set the edition. Check your connection.")
+        } finally {
+            generating.value = false
+            if (_status.value?.endsWith("…") == true) _status.value = null
         }
     }
 
-    private suspend fun load() {
-        val config = PageCapacity.layoutConfig(getApplication<Application>().resources.configuration)
-        val edition = source.build(Instant.now(), config)
-        _state.value = when {
-            edition == null -> EditionState.NoFeeds
-            edition.layout.isEmpty -> EditionState.NothingNew
-            else -> EditionState.Ready(edition)
+    private fun flash(message: String) {
+        _status.value = message
+        viewModelScope.launch {
+            delay(FLASH_MS)
+            if (_status.value == message) _status.value = null
         }
+    }
+
+    private companion object {
+        const val FLASH_MS = 3_500L
     }
 }

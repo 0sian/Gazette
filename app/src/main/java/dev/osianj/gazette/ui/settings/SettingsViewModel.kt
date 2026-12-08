@@ -142,6 +142,9 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
 
     // endregion
 
-    fun setEditionTime(time: LocalTime) = prefs.setEditionTime(time)
+    fun setEditionTime(time: LocalTime) {
+        prefs.setEditionTime(time)
+        container.editionScheduler.schedule(time, reset = true)
+    }
     fun setAppearance(appearance: Appearance) = prefs.setAppearance(appearance)
 }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.osianj.gazette.data.Appearance
 import dev.osianj.gazette.edition.EditionState
@@ -19,7 +20,9 @@ import dev.osianj.gazette.edition.EditionViewModel
 import dev.osianj.gazette.ui.Navigator
 import dev.osianj.gazette.ui.Route
 import dev.osianj.gazette.ui.archive.ArchiveScreen
+import dev.osianj.gazette.ui.paper.ArticleUi
 import dev.osianj.gazette.ui.paper.EditionScreen
+import dev.osianj.gazette.ui.paper.EditionUi
 import dev.osianj.gazette.ui.paper.PaperMenuActions
 import dev.osianj.gazette.ui.paper.PaperMessage
 import dev.osianj.gazette.ui.rememberNavigator
@@ -69,16 +72,35 @@ class MainActivity : ComponentActivity() {
             Route.Pages -> PagesScreen(settingsViewModel, onBack = nav::pop, onOpenPage = { nav.push(Route.Page(it)) })
             is Route.Page -> PageScreen(settingsViewModel, route.id, onBack = nav::pop)
             Route.Archive -> ArchiveScreen(settingsViewModel, onBack = nav::pop, onOpen = { nav.push(Route.ArchivedEdition(it.id)) })
-            // Archived editions are opened from their snapshots, which arrive with background generation (e).
-            is Route.ArchivedEdition -> PaperMessage("Archived edition", "Not available yet.", menuFor(nav))
+            is Route.ArchivedEdition -> ArchivedPaper(route.editionId, nav)
         }
     }
 
     private fun menuFor(nav: Navigator) = PaperMenuActions(
-        onRefresh = editionViewModel::refresh,
+        onRefresh = {
+            while (nav.canGoBack) nav.pop()
+            editionViewModel.refresh()
+        },
         onArchive = { nav.push(Route.Archive) },
         onSettings = { nav.push(Route.Settings) },
     )
+
+    // The in-app reader arrives in milestone (f).
+    private fun openArticle(article: ArticleUi) {
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(article.url)))
+    }
+
+    @Composable
+    private fun ArchivedPaper(editionId: Long, nav: Navigator) {
+        val store = (application as GazetteApp).container.editionStore
+        val edition by produceState<EditionUi?>(null, editionId) { value = store.load(editionId) }
+        val loaded = edition
+        if (loaded == null) {
+            PaperMessage("Opening the archive…", "", menuFor(nav))
+        } else {
+            EditionScreen(edition = loaded, now = loaded.generatedAt, onOpenArticle = ::openArticle, menu = menuFor(nav))
+        }
+    }
 
     @Composable
     private fun Paper(nav: Navigator) {
@@ -88,7 +110,7 @@ class MainActivity : ComponentActivity() {
         val status by vm.status.collectAsStateWithLifecycle()
         val menu = menuFor(nav)
         when (val s = state) {
-            EditionState.Loading -> PaperMessage("Fetching the news…", "", menu, status = status)
+            EditionState.Loading -> PaperMessage("Setting today's edition", "", menu, status = status)
             EditionState.NoFeeds -> PaperMessage(
                 "Your paper has no feeds yet",
                 "Tap the page, open the menu and choose Settings to add feeds or import an OPML file.",
@@ -103,11 +125,9 @@ class MainActivity : ComponentActivity() {
             )
             is EditionState.Ready -> EditionScreen(
                 edition = s.edition,
-                now = System.currentTimeMillis(),
-                onOpenArticle = { article ->
-                    // The in-app reader arrives in milestone (f).
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(article.url)))
-                },
+                // Ages are as printed: "3h ago" at the time the paper was set.
+                now = s.edition.generatedAt,
+                onOpenArticle = ::openArticle,
                 menu = menu,
                 status = status,
             )
