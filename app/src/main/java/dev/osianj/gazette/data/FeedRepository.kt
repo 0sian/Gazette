@@ -260,7 +260,11 @@ class FeedRepository(
                     fetchedAt = now.toEpochMilli(),
                 )
             }
-        return articleDao.insertAll(entities).count { it != -1L }
+        val inserted = articleDao.insertAll(entities)
+        entities.forEachIndexed { i, e ->
+            if (inserted[i] == -1L && e.subjectUrl != null) articleDao.fillSubjectUrl(feedId, e.guid, e.subjectUrl)
+        }
+        return inserted.count { it != -1L }
     }
 
     /** Drops stories first seen more than [ARTICLE_RETENTION] ago; editions keep their own copies. */

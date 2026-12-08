@@ -89,6 +89,10 @@ interface ArticleDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(articles: List<ArticleEntity>): List<Long>
 
+    /** Fills in a subject link for a story stored before it was known (e.g. by an older version). */
+    @Query("UPDATE articles SET subjectUrl = :subjectUrl WHERE feedId = :feedId AND guid = :guid AND subjectUrl IS NULL")
+    suspend fun fillSubjectUrl(feedId: Long, guid: String, subjectUrl: String)
+
     @Query("SELECT * FROM articles WHERE publishedAt >= :since ORDER BY publishedAt DESC")
     suspend fun getPublishedSince(since: Long): List<ArticleEntity>
 

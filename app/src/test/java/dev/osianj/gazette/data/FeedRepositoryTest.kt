@@ -149,6 +149,19 @@ class FeedRepositoryTest {
         assertEquals("https://finance.example.org/", feed.siteUrl)
     }
 
+    @Test fun refreshFillsInSubjectLinksForStoriesAlreadyStored() = runBlocking {
+        val item = """<rss version="2.0"><channel><title>Deals</title><link>${url("/")}</link>
+            <item><title>Harbour Hero and 2 more</title><link>${url("/n/1")}</link><guid>n1</guid>
+            <description><![CDATA[<a href="${url("/game/harbour-hero/")}">Harbour Hero</a> £1.99]]></description></item>
+            </channel></rss>"""
+        routes["/deals"] = { xml(item) }
+        assertTrue(repo.addFeed(url("/deals"), page("Deals")) is AddFeedResult.Added)
+        // As if stored by a version that didn't know about subject links.
+        db.openHelper.writableDatabase.execSQL("UPDATE articles SET subjectUrl = NULL")
+        repo.refreshAll()
+        assertEquals(url("/game/harbour-hero/"), db.articleDao().getPublishedSince(0).single().subjectUrl)
+    }
+
     @Test fun opmlImportCreatesPagesInOrderAndSkipsDuplicates() = runBlocking {
         val first = repo.importOpml(TestResources.stream("opml/nested.opml"))
         assertEquals(ImportSummary(added = 6, skipped = 0, pagesCreated = 5), first)
