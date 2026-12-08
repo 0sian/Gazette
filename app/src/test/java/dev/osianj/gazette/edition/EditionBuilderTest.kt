@@ -184,6 +184,23 @@ class EditionBuilderTest {
         assertTrue(dirs.all { it in expected })
     }
 
+    @Test fun aShareImageUsedByEveryStoryIsDropped() = runBlocking {
+        // Like a site whose pages all share one banner as og:image.
+        items.clear()
+        listOf("alpha", "beta", "gamma").forEachIndexed { i, slug ->
+            routes["/a/$slug"] = { html("""<meta property="og:image" content="/img/large.png">""") }
+            items += Item(slug, "Story $slug about something entirely different number $i", day1 - hours(1L + i))
+        }
+        items += Item("own", "A story with its own wide picture of the harbour", day1 - hours(5), image = "/img/wide.png")
+        subscribe(expectImage = false)
+        val result = builder.generate(now, config) as GenerateResult.Printed
+        val articles = db.editionDao().getArticles(result.editionId)
+        val pictured = articles.filter { it.imagePath != null }.map { it.title }
+        assertEquals(listOf("A story with its own wide picture of the harbour"), pictured)
+        val dir = File(files.root, EditionBuilder.editionDir(now.toEpochMilli()))
+        assertEquals(1, dir.listFiles()!!.size)
+    }
+
     @Test fun noFeedsMeansNoEdition() = runBlocking {
         assertEquals(GenerateResult.NoFeeds, builder.generate(now, config))
     }
@@ -207,11 +224,13 @@ class EditionBuilderTest {
 
     // region helpers
 
-    private fun subscribe() = runBlocking {
+    private fun subscribe(expectImage: Boolean = true) = runBlocking {
         val page = repo.createPage("News")!!
         assertTrue(repo.addFeed(url("/feed"), page) is AddFeedResult.Added)
-        val stored = db.articleDao().getPublishedSince(0).associateBy { it.title }
-        assertNotNull("feed image parsed", stored.getValue("Harbour bridge reopens after lengthy repairs").imageUrl)
+        if (expectImage) {
+            val stored = db.articleDao().getPublishedSince(0).associateBy { it.title }
+            assertNotNull("feed image parsed", stored.getValue("Harbour bridge reopens after lengthy repairs").imageUrl)
+        }
     }
 
     private fun feedXml(): String {

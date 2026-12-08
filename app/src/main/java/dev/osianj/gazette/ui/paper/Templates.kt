@@ -17,6 +17,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import kotlin.math.ceil
+import androidx.compose.runtime.remember
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
@@ -74,9 +81,7 @@ private fun LeadStory(slot: Slot, article: ArticleUi, now: Long, modifier: Modif
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(8.dp))
-            StoryImage(article.image, Modifier.fillMaxWidth().weight(1.35f))
-            Spacer(Modifier.height(8.dp))
-            FitText(article.summary, type.body, colors.ink, Modifier.fillMaxWidth().weight(1f))
+            PictureThenText(article.image, article.summary, type.body, Modifier.fillMaxWidth().weight(1f))
         } else {
             // Text-led: a bigger headline and the summary set in two columns.
             BasicText(
@@ -97,7 +102,8 @@ private fun SecondaryStory(slot: Slot, article: ArticleUi, now: Long, modifier: 
     val colors = Paper.colors
     Column(modifier.fillMaxSize().padding(vertical = 8.dp)) {
         if (slot.template == Template.SECONDARY_IMAGE) {
-            StoryImage(article.image, Modifier.fillMaxWidth().weight(1f))
+            // A fixed share of the slot, so side-by-side stories line up whatever their headlines.
+            StoryImage(article.image, Modifier.fillMaxWidth().fillMaxHeight(SECONDARY_PICTURE_SHARE))
             Spacer(Modifier.height(6.dp))
         }
         Kicker(article, slot, now)
@@ -105,7 +111,8 @@ private fun SecondaryStory(slot: Slot, article: ArticleUi, now: Long, modifier: 
         BasicText(
             article.title,
             style = type.secondaryHeadline.copy(color = colors.ink),
-            maxLines = if (slot.template == Template.SECONDARY_IMAGE) 3 else 4,
+            // The summary below gives way first; a headline is only cut when nothing else is left.
+            maxLines = 5,
             overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.height(4.dp))
@@ -113,10 +120,12 @@ private fun SecondaryStory(slot: Slot, article: ArticleUi, now: Long, modifier: 
             article.summary,
             type.body.copy(fontSize = type.body.fontSize * 0.93f, lineHeight = type.body.lineHeight * 0.93f),
             colors.ink,
-            Modifier.fillMaxWidth().weight(if (slot.template == Template.SECONDARY_IMAGE) 0.9f else 1f),
+            Modifier.fillMaxWidth().weight(1f),
         )
     }
 }
+
+private const val SECONDARY_PICTURE_SHARE = 0.36f
 
 @Composable
 private fun WideSecondaryStory(slot: Slot, article: ArticleUi, now: Long, modifier: Modifier) {
@@ -129,7 +138,7 @@ private fun WideSecondaryStory(slot: Slot, article: ArticleUi, now: Long, modifi
         Column(Modifier.weight(1.2f).fillMaxHeight()) {
             Kicker(article, slot, now)
             Spacer(Modifier.height(3.dp))
-            BasicText(article.title, style = type.secondaryHeadline.copy(color = colors.ink), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            BasicText(article.title, style = type.secondaryHeadline.copy(color = colors.ink), maxLines = 4, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.dp))
             FitText(article.summary, type.briefBody, colors.ink, Modifier.fillMaxWidth().weight(1f))
         }
@@ -173,6 +182,41 @@ private fun Kicker(article: ArticleUi, slot: Slot, now: Long) {
             modifier = Modifier.weight(1f, fill = false),
         )
         BasicText("  ·  " + ago(article.publishedAt, now).uppercase(Locale.getDefault()), style = style, maxLines = 1)
+    }
+}
+
+/**
+ * A picture with its summary underneath. The summary takes the whole lines it needs (up to
+ * [maxTextShare] of the height) and the picture takes everything else, so a short summary
+ * means a bigger picture rather than an empty band.
+ */
+@Composable
+private fun PictureThenText(image: Any?, text: String, style: TextStyle, modifier: Modifier, maxTextShare: Float = 0.45f) {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val gap = 8.dp
+    BoxWithConstraints(modifier) {
+        val width = constraints.maxWidth
+        val height = constraints.maxHeight
+        val textPx = remember(text, style, width, height) {
+            if (text.isBlank() || width <= 0 || height <= 0) return@remember 0
+            val result = measurer.measure(text, style, constraints = Constraints(maxWidth = width))
+            val cap = height * maxTextShare
+            var bottom = 0f
+            for (line in 0 until result.lineCount) {
+                val b = result.getLineBottom(line)
+                if (b > cap) break
+                bottom = b
+            }
+            ceil(bottom).toInt()
+        }
+        Column(Modifier.fillMaxSize()) {
+            StoryImage(image, Modifier.fillMaxWidth().weight(1f))
+            if (textPx > 0) {
+                Spacer(Modifier.height(gap))
+                FitText(text, style, Paper.colors.ink, Modifier.fillMaxWidth().height(with(density) { textPx.toDp() }))
+            }
+        }
     }
 }
 

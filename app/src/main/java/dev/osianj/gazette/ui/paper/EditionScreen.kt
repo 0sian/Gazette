@@ -38,6 +38,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -180,6 +183,8 @@ fun PaperMessage(
     menu: PaperMenuActions,
     modifier: Modifier = Modifier,
     status: String? = null,
+    /** An optional button under the message, e.g. "Add feeds" on first run. */
+    action: Pair<String, () -> Unit>? = null,
 ) {
     var menuVisible by rememberSaveable { mutableStateOf(true) }
     val type = Paper.type
@@ -201,6 +206,18 @@ fun PaperMessage(
             BasicText(title, style = type.secondaryHeadline.copy(color = colors.ink, textAlign = TextAlign.Center))
             Spacer(Modifier.height(10.dp))
             BasicText(body, style = type.body.copy(color = colors.inkMuted, textAlign = TextAlign.Center))
+            action?.let { (label, onClick) ->
+                Spacer(Modifier.height(26.dp))
+                BasicText(
+                    label.uppercase(),
+                    style = type.kicker.copy(color = colors.paper, fontSize = 13.sp),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(colors.ink)
+                        .clickable(role = Role.Button, onClick = onClick)
+                        .padding(horizontal = 22.dp, vertical = 13.dp),
+                )
+            }
         }
         MenuOverlay(visible = menuVisible, actions = menu, onDismiss = { menuVisible = false })
         status?.let { StatusSlip(it, Modifier.align(Alignment.BottomCenter)) }

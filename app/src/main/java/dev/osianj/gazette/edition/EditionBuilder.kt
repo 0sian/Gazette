@@ -26,6 +26,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import java.io.File
+import java.security.MessageDigest
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -189,7 +190,22 @@ class EditionBuilder(
             .awaitAll()
             .filterNotNull()
             .toMap()
+            .let(::dropSharedPictures)
     }
+
+    /**
+     * The same picture on several stories is a site's generic share image (a logo, a banner,
+     * or one page's art on every notification), not a photo of any of them: print them as text.
+     */
+    private fun dropSharedPictures(saved: Map<Long, SavedImage>): Map<Long, SavedImage> {
+        val byContent = saved.entries.groupBy { (_, image) -> digest(image.file) }
+        val shared = byContent.values.filter { it.size > 1 }.flatten().map { it.key }.toSet()
+        shared.forEach { saved.getValue(it).file.delete() }
+        return saved - shared
+    }
+
+    private fun digest(file: File): String =
+        MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
 
     /** Drops editions older than the archive keeps, their pictures, and stray picture folders. */
     suspend fun prune(today: LocalDate) {

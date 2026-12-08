@@ -10,7 +10,9 @@ import kotlin.math.roundToInt
  * Per section:
  * 1. **Lead.** Rank 1's newest story; or, with breaking enabled, a story under a few hours old
  *    carried by 2+ of the section's feeds (the displaced lead becomes the top secondary).
- *    If rank 1 has nothing fresh, the best remaining story leads as text.
+ *    If rank 1 has nothing fresh, the best remaining story leads as text. Rolling coverage
+ *    (live blogs; see [RollingCoverage]) sorts after a feed's other stories and only leads
+ *    when nothing else on the page can.
  * 2. **Budgets.** Rank r gets `leadUnits · decay^(r−1)` units, converted to a story count in
  *    its tier (secondary for ranks 2–[LayoutConfig.lastSecondaryRank], briefs below) and
  *    clamped to the tier's range. Whatever a feed can't use (too few stories, or its cap)
@@ -37,7 +39,14 @@ class LayoutEngine(private val config: LayoutConfig = LayoutConfig()) {
         }
         val clusters = Deduper(config).cluster(eligible) { positions.getValue(it.feedId).priority }
         val byFeed = clusters.groupBy { it.lead.feedId }
-            .mapValues { (_, list) -> list.sortedWith(compareByDescending<StoryCluster> { it.lead.publishedAt }.thenBy { it.lead.id }) }
+            .mapValues { (_, list) ->
+                // Newest first, but rolling coverage after a feed's ordinary stories.
+                list.sortedWith(
+                    compareBy<StoryCluster> { RollingCoverage.matches(it.lead.title) }
+                        .thenByDescending { it.lead.publishedAt }
+                        .thenBy { it.lead.id },
+                )
+            }
 
         val pages = mutableListOf<LaidOutPage>()
         input.sections.forEachIndexed { s, section ->
@@ -108,10 +117,14 @@ class LayoutEngine(private val config: LayoutConfig = LayoutConfig()) {
             val rank1Top = queues.getValue(rank1.feedId).firstOrNull()
             val breaking = if (section.breakingEnabled) findBreaking() else null
 
+            // A live blog only leads if no feed on the page has anything else.
+            val ordinaryTop = feeds.asSequence()
+                .mapNotNull { queues.getValue(it.feedId).firstOrNull() }
+                .firstOrNull { !RollingCoverage.matches(it.lead.title) }
             val (lead, forcedText) = when {
                 breaking != null -> breaking to false
-                rank1Top != null -> rank1Top to false
-                else -> feeds.asSequence().mapNotNull { queues.getValue(it.feedId).firstOrNull() }.first() to true
+                rank1Top != null && (!RollingCoverage.matches(rank1Top.lead.title) || ordinaryTop == null) -> rank1Top to false
+                else -> (ordinaryTop ?: feeds.asSequence().mapNotNull { queues.getValue(it.feedId).firstOrNull() }.first()) to true
             }
             take(lead)
             val template = if (!forcedText && imageFits(lead.lead, config.minLeadImageWidth)) Template.LEAD_IMAGE else Template.LEAD_TEXT

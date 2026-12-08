@@ -154,9 +154,13 @@ class MainActivity : ComponentActivity() {
             EditionState.Loading -> PaperMessage("Setting today's edition", "", menu, status = status)
             EditionState.NoFeeds -> PaperMessage(
                 "Your paper has no feeds yet",
-                "Tap the page, open the menu and choose Settings to add feeds or import an OPML file.",
+                "Add the sites you read, or import the subscriptions you already have, and Gazette will set your first edition.",
                 menu,
                 status = status,
+                action = "Add feeds" to {
+                    nav.push(Route.Settings)
+                    nav.push(Route.Pages)
+                },
             )
             EditionState.NothingNew -> PaperMessage(
                 "No news is good news",
