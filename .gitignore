@@ -7,3 +7,6 @@ local.properties
 .idea/
 *.iml
 captures/
+
+# Python bytecode from tools/
+__pycache__/
