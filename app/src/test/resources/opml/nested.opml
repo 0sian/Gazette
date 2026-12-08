@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="1.0">
+  <head><title>My subscriptions</title></head>
+  <body>
+    <outline text="Tech" title="Tech">
+      <outline type="rss" text="Ars" title="Ars Technica" xmlUrl="https://feeds.arstechnica.com/arstechnica/index" htmlUrl="https://arstechnica.com"/>
+      <outline type="rss" text="The Verge" xmlUrl="https://www.theverge.com/rss/index.xml"/>
+      <outline text="Mobile">
+        <outline type="rss" text="Android Police" xmlUrl="https://www.androidpolice.com/feed/"/>
+      </outline>
+    </outline>
+    <outline text="Finance">
+      <outline type="rss" text="FT &amp; Markets" xmlUrl="https://www.ft.com/markets?format=rss"/>
+    </outline>
+    <outline type="rss" text="Loose feed" xmlUrl="https://loose.example.com/rss"/>
+    <outline type="rss" text="Categorised feed" xmlUrl="https://cat.example.com/rss" category="/Science/Space,/Other"/>
+    <outline type="rss" text="Duplicate Ars" xmlUrl="https://feeds.arstechnica.com/arstechnica/index"/>
+  </body>
+</opml>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Atom Finance Weekly</title>
+  <link href="https://finance.example.org/" rel="alternate"/>
+  <link href="https://finance.example.org/atom.xml" rel="self"/>
+  <id>urn:uuid:60a76c80-d399-11d9-b93C-0003939e0af6</id>
+  <updated>2026-12-08T07:00:00Z</updated>
+  <entry>
+    <title>Rates held for third month</title>
+    <link href="https://finance.example.org/rates-held"/>
+    <id>urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a</id>
+    <published>2026-12-08T07:00:00+01:00</published>
+    <updated>2026-12-08T08:00:00+01:00</updated>
+    <author><name>A. Economist</name></author>
+    <summary>The central bank kept rates on hold, citing sticky services inflation.</summary>
+  </entry>
+  <entry>
+    <title type="html">Markets &lt;em&gt;rally&lt;/em&gt; on jobs data</title>
+    <link href="https://finance.example.org/markets-rally"/>
+    <id>tag:finance.example.org,2026:markets-rally</id>
+    <updated>2026-12-07T16:45:00Z</updated>
+    <content type="html">&lt;p&gt;Shares rose across Europe after stronger than expected employment figures.&lt;/p&gt;</content>
+  </entry>
+</feed>
