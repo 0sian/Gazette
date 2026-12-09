@@ -2,6 +2,7 @@ package dev.osianj.gazette.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 
@@ -52,10 +53,54 @@ class Navigator(initial: List<Route>) {
         if (canGoBack) stack.removeAt(stack.lastIndex)
     }
 
+    /** Back to the paper, with everything that was on top of it closed. */
+    fun reset() {
+        if (stack.size == 1 && current == Route.Edition) return
+        stack.clear()
+        stack += Route.Edition
+    }
+
     fun encode() = stack.map { it.encode() }
 
     /** Screens currently on the stack, for keeping their saved state (and dropping the rest). */
     val keys: List<String> get() = encode()
+}
+
+/**
+ * Like a fresh paper on the doormat: when a new edition has come out since you last looked,
+ * coming back to the app opens it, wherever you left off (the archive, the reader, settings).
+ * It never moves you while you're using the app. Android restores the last screen even after
+ * killing the app overnight, so without this an archived copy of yesterday's paper could greet
+ * you looking just like today's.
+ */
+class NewEditionReturn(seen: Long? = null) {
+    /** The newest edition the app has brought you to. */
+    var seen: Long? = seen
+        private set
+    private var pending = false
+
+    /** The app came back to the front. True when it should go back to the paper. */
+    fun onResume(latest: Long?): Boolean {
+        pending = true
+        return onLatest(latest)
+    }
+
+    /** The newest edition, as soon as it's known (it may load after the app resumes). */
+    fun onLatest(latest: Long?): Boolean {
+        if (!pending || latest == null) return false
+        pending = false
+        val before = seen
+        seen = latest
+        return before != null && before != latest
+    }
+
+    companion object {
+        val Saver: Saver<NewEditionReturn, Long> = Saver(
+            save = { it.seen ?: NONE },
+            restore = { NewEditionReturn(it.takeIf { id -> id != NONE }) },
+        )
+        private const val NONE = -1L
+    }
 }
 
 @Composable

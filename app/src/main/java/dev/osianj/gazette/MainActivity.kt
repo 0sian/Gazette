@@ -13,15 +13,19 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.core.net.toUri
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.osianj.gazette.data.Appearance
 import dev.osianj.gazette.edition.EditionState
 import dev.osianj.gazette.edition.EditionViewModel
 import dev.osianj.gazette.ui.Navigator
+import dev.osianj.gazette.ui.NewEditionReturn
 import dev.osianj.gazette.ui.Route
 import dev.osianj.gazette.ui.archive.ArchiveScreen
 import dev.osianj.gazette.ui.paper.ArticleUi
@@ -74,6 +78,16 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(keys) {
             (seen - keys.toSet()).forEach(saved::removeState)
             seen.retainAll(keys.toSet())
+        }
+        // A new edition since you last looked: back to the paper to read it.
+        val latest by editionViewModel.latestEditionId.collectAsStateWithLifecycle()
+        val comeback = rememberSaveable(saver = NewEditionReturn.Saver) { NewEditionReturn() }
+        LifecycleResumeEffect(Unit) {
+            if (comeback.onResume(editionViewModel.latestEditionId.value)) nav.reset()
+            onPauseOrDispose {}
+        }
+        LaunchedEffect(latest) {
+            if (comeback.onLatest(latest)) nav.reset()
         }
         val route = nav.current
         seen += route.encode()
@@ -152,7 +166,10 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Paper(nav: Navigator) {
         val vm = editionViewModel
-        LaunchedEffect(Unit) { vm.onShown() }
+        LifecycleResumeEffect(Unit) {
+            vm.onShown()
+            onPauseOrDispose {}
+        }
         val state by vm.state.collectAsStateWithLifecycle()
         val status by vm.status.collectAsStateWithLifecycle()
         val menu = menuFor(nav)
@@ -174,14 +191,17 @@ class MainActivity : ComponentActivity() {
                 menu,
                 status = status,
             )
-            is EditionState.Ready -> EditionScreen(
-                edition = s.edition,
-                // Ages are as printed: "3h ago" at the time the paper was set.
-                now = s.edition.generatedAt,
-                onOpenArticle = { openArticle(nav, s.edition, it) },
-                menu = menu,
-                status = status,
-            )
+            // Keyed by edition, so a new paper opens at its front page rather than the old one's page.
+            is EditionState.Ready -> key(s.edition.editionId) {
+                EditionScreen(
+                    edition = s.edition,
+                    // Ages are as printed: "3h ago" at the time the paper was set.
+                    now = s.edition.generatedAt,
+                    onOpenArticle = { openArticle(nav, s.edition, it) },
+                    menu = menu,
+                    status = status,
+                )
+            }
         }
     }
 }

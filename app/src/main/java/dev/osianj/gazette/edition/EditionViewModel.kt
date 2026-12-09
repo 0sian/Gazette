@@ -51,11 +51,15 @@ class EditionViewModel(app: Application) : AndroidViewModel(app) {
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, EditionState.Loading)
 
+    /** The newest stored edition's id; null until it has loaded, or when there's none. */
+    val latestEditionId: StateFlow<Long?> = db.editionDao().observeLatest().map { it?.id }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     /** The day an edition was last attempted without printing one, so we don't refetch on every visit. */
     private var triedEmptyOn: LocalDate? = null
 
     /**
-     * Called whenever the paper comes into view. Like a real paper, each day's edition is set
+     * Called whenever the paper comes into view, including each return to the app. Like a real paper, each day's edition is set
      * once and never changes. One is set here only when today's is missing and the delivery time
      * has passed (the overnight job couldn't run), or on first run, when there's no paper at all.
      */
